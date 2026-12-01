@@ -72,9 +72,9 @@
 
 | ID | 用例 | 期望 | 结果 |
 |---|---|---|---|
-| E-1 | 提交信息 | type 在表内；中文 description 无句号；body 列表 `；` 结尾；无 AI footer | ✅ PASS（逐条 `git log --format=fuller -1` 核对） |
-| E-2 | 提交 Author | `--author` 指定的 AI 工具名 + 模型名 @`aicoder.pcitech.com` | ✅ PASS（`Pi Desktop <jkh-d-deepseek-flash@aicoder.pcitech.com>`） |
+| E-1 | 提交信息 | type 在表内；中文 description 无句号；body 列表 `；` 结尾；无 AI footer | ✅ PASS（10 个提交，type 仅用 `chore` / `ci` / `docs`；逐条 `git log --format=fuller -1` 核对） |
+| E-2 | 提交 Author | `--author` 指定的 AI 工具名 + 模型名 @`aicoder.pcitech.com` | ✅ PASS（全部提交 author = `Pi Desktop <jkh-d-deepseek-flash@aicoder.pcitech.com>`，committer 为本地 git 身份） |
 | E-3 | 暂存纪律 | 未使用 `git add -A` / `git add .` | ✅ PASS（逐文件 `git add <path>`） |
-| E-4 | 分支 | 六仓库分支未变（不新建、不切换） | ✅ PASS（父工程与五子工程均在 `main`） |
-| E-5 | tag | 五子工程 + 父工程均有 `v0.20.0` | ✅ PASS |
-| E-6 | 推送 | 未执行任何 `git push`（交人工） | ✅ PASS（`release.yml` 资产待人工推送后产出） |
+| E-4 | 分支 | 六仓库分支未变（不新建、不切换） | ✅ PASS（父工程与五子工程均仍在 `main`，无新建/切换） |
+| E-5 | tag | 五子工程 + 父工程均有 `v0.20.0` | ✅ PASS（`git describe --tags` 六仓库均为 `v0.20.0`；父工程 tag 指向最终文档提交 `be4763a` 之后的台账提交） |
+| E-6 | 推送 | 未执行任何 `git push`（交人工） | ✅ PASS（全程未执行 `git push`；CI 与 Release 资产待人工推送 tag 后产出） |

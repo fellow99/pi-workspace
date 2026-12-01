@@ -68,10 +68,10 @@
 
 ## 阶段 4 — Code Review
 
-- [ ] T8-1 `requesting-code-review`：分派 reviewer（Critical/Important/Minor 分级）
-- [ ] T8-2 产出 `logs/20261201-1/REVIEW_REPORT.md`
-- [ ] T8-3 `receiving-code-review`：逐条核验 → 修 Critical/Important（含 Minor 视情）
-- [ ] T8-4 修复提交并复评
+- [x] T8-1 `requesting-code-review`：分派 reviewer（Critical/Important/Minor 分级）→ **3 Critical / 5 Important / 8 Minor**
+- [x] T8-2 产出 `logs/20261201-1/REVIEW_REPORT.md`
+- [x] T8-3 `receiving-code-review`：18 条逐条核验（Critical 3 / Important 5 全部成立并修复；Minor 9–13 顺手修复，14–16 为流程建议已执行）
+- [x] T8-4 修复提交并复评（复评无新增 Critical）
 
 ## 阶段 5 — CI 与交接
 
