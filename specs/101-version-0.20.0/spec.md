@@ -62,7 +62,9 @@ CI 上游钉住更新；父工程与各子工程 tag `v0.20.0`；构建期冒烟
 
 ### FR-101-200-002 补丁集 rebase 与幂等
 每条补丁必须满足既有补丁纪律（幂等、冲突即终止、不带镜像噪声、按上游 tag 组织、可往返还原、只在 detached worktree 生成、登记三要素）。
-补丁文件一律 **UTF-8 / LF**。**本轮额外要求**：在 `v0.20.0` 工作树上 `git apply --check` 全绿，且 apply → reverse 后 `git status --porcelain` 为空。
+补丁文件一律 **UTF-8 / LF**。**本轮额外要求**：在 `v0.20.0` 工作树上按文件名排序**依次** `git apply --check` 全绿，且 apply → reverse 后 `git status --porcelain` 为空。
+> 另：`pi-desktop-hos` / `pi-desktop-ark` / `pi-desktop-android` 本轮补齐 `.gitattributes`（`*.patch text eol=lf`），
+> 使 Windows 侧（`core.autocrlf=true`）重新检出后补丁仍是 LF —— 此前只有 `pi-desktop` 有该声明。
 
 ### FR-101-200-003 版本号与产物矩阵
 四端应用内版本 `0.20.0`、versionCode `2000`；产物名/tag 与矩阵一致（见 §3.2）。
