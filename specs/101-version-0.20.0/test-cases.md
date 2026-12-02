@@ -77,4 +77,13 @@
 | E-3 | 暂存纪律 | 未使用 `git add -A` / `git add .` | ✅ PASS（逐文件 `git add <path>`） |
 | E-4 | 分支 | 六仓库分支未变（不新建、不切换） | ✅ PASS（父工程与五子工程均仍在 `main`，无新建/切换） |
 | E-5 | tag | 五子工程 + 父工程均有 `v0.20.0` | ✅ PASS（`git describe --tags` 六仓库均为 `v0.20.0`；父工程 tag 指向最终文档提交 `be4763a` 之后的台账提交） |
-| E-6 | 推送 | 未执行任何 `git push`（交人工） | ✅ PASS（全程未执行 `git push`；CI 与 Release 资产待人工推送 tag 后产出） |
+| E-6 | 推送 | 五个子工程 + 父工程推送 `main` 与 tag `v0.20.0`（用户明确授权覆盖技能默认禁令） | ✅ PASS（六个仓库均推送成功；CI 结果见 F 段） |
+
+## F. CI 与 Release（推送后实测）
+
+| ID | 用例 | 期望 | 结果 |
+|---|---|---|---|
+| F-1 | `pi-desktop` CI（run #27，`push main` @ `bb33fc5`） | 四平台 job 全绿 | ✅ PASS（`ubuntu-24.04` / `ubuntu-24.04-arm` / `macos-latest` / `windows-latest` 均 success，19/19 steps，≈8m13s） |
+| F-2 | `pi-desktop` Release（run #16，`push tag v0.20.0` @ `bb33fc5`） | 产物构建 + 发布 GitHub Release | ✅ PASS（4 平台 build + `publish GitHub Release` 全 success，≈20m28s；发布 12 个资产，Windows `Setup.exe` 342,637,568 B） |
+| F-3 | `pi-desktop-android` build-release（run #29，`push tag v0.20.0` @ `f7050f9`） | 载荷组装 + APK + 发布 Release | ✅ PASS（≈4m42s；发布 `pi-desktop-android-v0.20.0.apk` 489,138,607 B + `.sha256`） |
+| F-4 | CI 中的上游钉住校验 | 检出 `pi` v1.7.0 / `pi-web` v0.20.0 且 SHA 断言通过 | ✅ PASS（`ci.yml` / `release.yml` 的 `test "${actual}" = "${PI_SHA}"` 未报错，说明钉住常量正确） |
