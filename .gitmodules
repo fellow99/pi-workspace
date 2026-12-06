@@ -22,6 +22,3 @@
 [submodule "pi-desktop-android"]
 	path = pi-desktop-android
 	url = https://github.com/fellow99/pi-desktop-android.git
-[submodule "pi-agent-hub"]
-	path = pi-agent-hub
-	url = https://github.com/fellow99/pi-agent-hub.git
