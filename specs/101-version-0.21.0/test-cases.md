@@ -58,20 +58,21 @@
 
 | ID | 用例 | 期望 | 结果 |
 |---|---|---|---|
-| D-1 | 基本功能：DeepSeek API KEY 设置 | 设置保存成功（Key 仅运行期注入，不落盘） | ⬜ |
-| D-2 | 基本功能：创建工作区（沙箱内测试目录） | 目录创建并作为工作区打开 | ⬜ |
-| D-3 | 基本功能：文本对话「介绍一下你自己」 | `stopReason=stop`，正常输出 | ⬜ |
-| D-4 | 基本功能：图片分析对话 | 模型支持图片时正常返回 | ⬜ |
-| D-5 | `window.confirm` 门控（Android/Ark） | 弹窗可见且可交互；确认后执行 | ⬜ |
-| D-6 | 扩展网页卡片（sandbox iframe） | 卡片正常渲染并可用（否则记能力缺口） | ⬜ |
-| D-7 | 最近 3 个文件标签常挂载 | 切换标签瞬时；内存/帧率可接受 | ⬜ |
+| D-1 | 基本功能：DeepSeek API KEY 设置 | 设置保存成功（Key 仅运行期注入，不落盘） | ✅ PASS（经 App 自身 `POST /api/auth/api-key/deepseek` 设置成功；UI「模型」页显示「已配置」并列出 2 个模型） |
+| D-2 | 基本功能：创建工作区（沙箱内测试目录） | 目录创建并作为工作区打开 | ✅ PASS（`/api/cwd/validate` 沙箱根 `.../files/workspace` 成功；`pi-hos-picker-contract` 三根可见） |
+| D-3 | 基本功能：文本对话「介绍一下你自己」 | `stopReason=stop`，正常输出 | ✅ PASS（回复为完整的 pi 自我介绍，`stopReason=stop`；UTF-8 中文往返正确） |
+| D-4 | 基本功能：图片分析对话 | 模型支持图片时正常返回 | ✅ PASS（自绘红色圆形 PNG → 模型答「红色圆形。」） |
+| D-5 | `window.confirm` 门控（Android/Ark） | 弹窗可见且可交互；确认后执行 | ⚠️ 部分 —— 有未保存草稿时设置面板**正常关闭**（`window.confirm` 未恒为 false，不阻断）；但未捕获到原生确认弹窗（可能静默返回 true），提示可见性待人工确认 |
+| D-6 | 扩展网页卡片（sandbox iframe） | 卡片正常渲染并可用（否则记能力缺口） | ⬜ 未执行（未安装带卡片的扩展） |
+| D-7 | 最近 3 个文件标签常挂载 | 切换标签瞬时；内存/帧率可接受 | ⬜ 未专项测 |
+| D-8 | 端侧工具链（`docs/能力对照清单.md`） | write / bash / node / git 可用 | ✅ PASS（agent 实际执行：write 创建 `hello.txt`、`uname -a` aarch64 Toybox、node `v26.13.0`、git `2.56.0`；CLI 探针落盘 10/10 可用） |
 
 ## E. 真机 / 打包态
 
 | ID | 用例 | 期望 | 结果 |
 |---|---|---|---|
 | E-1 | Windows 打包态启动 | 冷启动进入 UI，版本 0.21.0 | ⬜ |
-| E-2 | Android `adb install -r` | 安装成功，启动进入 UI，版本 0.21.0 / 2100 | ⬜ |
+| E-2 | Android `adb install -r` | 安装成功，启动进入 UI，版本 0.21.0 / 2100 | ✅ PASS（release APK 装机成功；启动进入 UI，徽标 `web v0.21.0 · pi v1.8.0`） |
 | E-3 | Debian 12 (x64) 安装启动 | 安装成功，启动进入 UI | ⬜ |
 | E-4 | Ubuntu 22.04 (arm64) 打包 | 在本地产出 arm64 产物（deb/rpm/zip） | ⬜ |
 | E-5 | Ubuntu 22.04 (arm64) 安装启动 | 安装成功，启动进入 UI，版本 0.21.0 | ⬜ |
