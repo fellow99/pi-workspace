@@ -148,7 +148,7 @@ git submodule update --init --recursive   # 拉取/刷新全部固定版本的 s
 |---|---|
 | 上游基线 | 四版共同消费 `pi` **v1.8.0** + `pi-web` **v0.21.0**（tags `v1.8.0`/`v0.21.0`）；各封装以 `upstream.lock.json` / `runtime.lock.json` 记录锁定 |
 | `pi-desktop` | 版本 **0.21.0**；本轮 Windows 打包构建通过、`smoke-desktop` **10 PASS**（BUILD_ID `hCvm5t0MkhnnjktC8E3yV`，载荷 227.7 MB），`electron-forge make` 产出 `Pi Desktop-0.21.0 Setup.exe`；版本徽标 **`web v0.21.0 · pi v1.8.0`**；**安装-启动-卸载、图片分析对话、打包态 e2e 与 macOS / Linux / Linux arm64 待验证**；tag `v0.21.0` |
-| `pi-desktop-hos` · **Electron on HarmonyOS 版** | 版本 **0.21.0** / `versionCode` **2100**；本轮已完成构建（406,078,770 B HAP）；**因本地签名材料缺失，产出未签名包**，真机复验待设备接入。tag `v0.21.0` |
+| `pi-desktop-hos` · **Electron on HarmonyOS 版** | 版本 **0.21.0** / `versionCode` **2100**；本轮已完成构建（406,094,614 B HAP）；**因本地签名材料缺失，产出未签名包**，真机复验待设备接入。tag `v0.21.0` |
 | `pi-desktop-ark` · **HarmonyOS 版** | 版本 **0.21.0** / `versionCode` **2100**；进程内 Node `v24.2.0`、进程内 Next 服务、ArkWeb 前端、宿主桥、权限/选择器/通知；本轮已完成构建并 **debug 签名通过**（136,679,867 B HAP，载荷归档 86.2 MiB / SHA-256 `38c975d50e60…`）；真机复验待设备接入。tag `v0.21.0` |
 | `pi-desktop-android` · **Android 版** | 版本 **0.21.0** / `versionCode` **2100**；经 Maven Central `node-runtime` 使用进程内 Node **26.13.0**（small-ICU）、系统 WebView、6 条幂等补丁（`patches/v0.21.0/`）；tag `v0.21.0`；本轮已产出 debug（501,637,937 B）/ release（491,303,275 B）APK；设备复验待执行 |
 | 运行时包 | 鸿蒙：`@fellow99/node-bridge` **0.1.0** + `@fellow99/node-runtime` **24.2.0**（ohpm）；安卓：`aosp-node-bridge` **0.2.0** + `io.github.fellow99:node-runtime` **26.13.0**（Maven Central） |

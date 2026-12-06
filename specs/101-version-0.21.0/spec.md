@@ -72,7 +72,7 @@
 不删除签名材料与本地配置。
 
 ### FR-101-210-005 功能与编译冲突处置
-四端**不得**为适配 0.21.0 而新增除补丁 rebase 之外的源码改动，**唯二例外**见下。判定依据为 pristine `v0.21.0` 上的 dry-run 实测：
+四端**不得**为适配 0.21.0 而新增除补丁 rebase 之外的源码改动，**唯三例外**见下。判定依据为 pristine `v0.21.0` 上的 dry-run 实测：
 - **补丁层冲突（机械）**：我方 16 条补丁与上游本轮改动的**交集文件 8 个**，其中 3 端 6 条补丁 `apply --check` 失败
   （desktop `0001`；hos `0001`；ark/android `0003`、`0005`），根因均为上游**新增行**导致的上下文漂移，
   逐条 rebase 即可。`components/AppShell.tsx`（+279/−282 重构）上我方 `system-back` hunk 仍可应用。
@@ -83,6 +83,7 @@
 - **例外 2（如实测成立）— 移动端 `window.confirm`**：0.21.0 新增 3 处 `window.confirm` 门控（设置关闭有草稿、
   文件标签关闭有未保存编辑、FileViewer 丢弃草稿）。`⬜ 待真机验证`：若 Android `WebChromeClient.onJsConfirm`
   / Ark `onConfirm` 未桥接导致 confirm 恒为 false，则允许做**最小宿主改动**补齐桥接（仅此一处宿主源码改动）。
+- **例外 3（潜伏 bug 修复）— `pi-desktop/scripts/prepare-next.mjs` 的 `LOG` 未定义**：依赖漂移门禁在命中漂移时引用未定义的 `LOG`，导致脚本中断（v0.20.0 起潜伏，仅在漂移时触发）。本轮补 `const LOG = '[pi-desktop][prepare-next]'`（最小改动，与同族脚本口径一致）。
 - **零功能冲突项**：`lib/file-access.ts`、`app/api/cwd/browse/route.ts`、`app/api/cwd/workspace-permission/route.ts`、
   `app/api/host/perm/route.ts`、`app/api/terminal/route.ts`、`app/api/sessions/[id]/export/route.ts`、
   `lib/directory-browser.ts`、`lib/settings-navigation.ts` 在 `v0.20.0..v0.21.0` **零改动** → 我方沙箱/目录/终端/导出基座稳定。
