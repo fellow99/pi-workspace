@@ -59,7 +59,8 @@
 - **补丁层冲突（机械）**：我方 19 条补丁（desktop 1 / hos 4 / ark 7 / android 7）与上游本轮改动的**交集文件 4 个**；
   实测 ark/android 的 `0003`（cwd 沙箱根 + hdc/adb 路径别名）与 `0005`（目录选择器）`apply --check` 失败，
   根因均为上游 #1979 重构 `lib/directory-browser.ts`（抽取 `isHomeRelative()`）及其在 `app/api/cwd/validate/route.ts` 的导入；
-  处置：**采纳上游重构**（`isHomeRelative` 语义），在其上重放我方逻辑，随后重生成补丁。desktop / hos 全部 5 条直接沿用上轮 v0.21.0 补丁（字节级复制）。
+  处置：**采纳上游重构**（`isHomeRelative` 语义），在其上重放我方逻辑，随后重生成补丁。desktop 1 条字节级沿用（上游未触及所有权文件）；
+  hos 4 条语义逐字不变（上游本轮未触及所有权文件，AppShell/i18n 行号顺移，3 条按新基线重生成、1 条字节级复制）。
 - **功能冲突面评估**：
   - 0.22.0 未触碰我方补丁所有权文件：`app/api/platform-plugins/**`、`lib/plugin-registry.ts`、`lib/plugin-host-bridge.ts`、
     `components/{PluginTab,PluginSettingsSection,TabBar,SettingsPanel}.tsx`、`lib/settings-navigation.ts`、

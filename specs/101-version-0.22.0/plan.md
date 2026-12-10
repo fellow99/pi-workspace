@@ -30,7 +30,7 @@
 | 工程 | 补丁 | 结果 |
 |---|---|---|
 | pi-desktop | `0001-plugin-platform` | OK（整目录字节级沿用） |
-| pi-desktop-hos | `0000` / `0001` / `0002` / `0003` | OK ×4（整目录字节级沿用） |
+| pi-desktop-hos | `0000` / `0001` / `0002` / `0003` | OK ×4（旧补丁可干净应用；交付按新基线重生成——AppShell/i18n 行号顺移，语义逐字不变，其中 `0002` 字节级复制） |
 | pi-desktop-ark | `0000` / `0001` / `0002` / `0004` / `0008` | OK |
 | pi-desktop-ark | `0003-cwd-hdc-path-alias-normalize` | **FAIL**（`lib/directory-browser.ts`、`app/api/cwd/validate/route.ts`） |
 | pi-desktop-ark | `0005-directory-picker` | **FAIL**（同上两文件） |
