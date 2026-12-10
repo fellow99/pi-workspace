@@ -53,4 +53,5 @@
 - [x] T7-2 desktop `tsc --noEmit` + `prepare-next`（补丁往返 + next build）+ pi-web pristine
 - [x] T7-3 isolated/inprocess 等价性脚本验证
 - [ ] T7-4 移动三端构建（需重装载荷 + DevEco/AS 环境，本轮未跑）
-- [ ] T7-5 功能测试（用户安排）
+- [x] T7-5 功能测试（Windows x64 本机）：80/80 通过（`pi-desktop/logs/20261210-1/{TEST_CHECKLIST,TEST_REPORT}.md` + `harness.mjs` + 截图）；隔离方式为临时配置根 + 随机端口，未干扰运行中的 pi-desktop
+- [ ] T7-6 打包态与 Electron `utilityProcess` 真分支（需独立机器/非本会话）

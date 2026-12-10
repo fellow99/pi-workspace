@@ -176,4 +176,5 @@
 | desktop 接线 | ✅ 实现 + 类型检查 + 构建 |
 | hos 接线 | ✅ 代码同构 + `collect-app` 投放宿主文件与包；HAP 构建需重装载荷 ⬜ |
 | ark / android 接线 | ✅ 适配层代码 + `assemble-payload` 投放宿主包；APK/HAP 构建需重装载荷 ⬜ |
-| 功能测试 | ⬜ 待安排（用户指定） |
+| 功能测试（Windows x64 本机） | ✅ **80/80 通过**：单元 56 + 集成 18（HTTP）+ UI 6（Playwright 真实浏览器）；证据 `pi-desktop/logs/20261210-1/`（`logs/` 为仓库忽略目录，本地留存） |
+| 打包态 / Electron `utilityProcess` 真分支 / 移动三端 | ⬜ 待安排（本会话自身即 pi-desktop，无法启动第二实例） |
