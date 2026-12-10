@@ -14,13 +14,13 @@
 
 ## 阶段 1 — 补丁重生成（`patches/v0.22.0/`，UTF-8/LF）
 
-- [ ] T1-1 pi-desktop：`0001-plugin-platform` 字节级拷贝 + `patches/README.md` rebase 记录
-- [ ] T1-2 pi-desktop-hos：4 条字节级拷贝 + `patches/README.md` rebase 记录
-- [ ] T1-3 pi-desktop-ark：5 条字节级拷贝 + `0003`/`0005` rebase（采纳 `isHomeRelative`，重放 cwd 沙箱根 + 目录选择器）
-- [ ] T1-4 pi-desktop-android：同 ark（`0003-cwd-adb-path-alias-normalize`、`0005-directory-picker`）
-- [ ] T1-5 往返校验：四端 apply → 反序 reverse → `git status --porcelain` 为空
-- [ ] T1-6 i18n 键集校验：`Object.keys(enMessages)` ⊆ 每个语言包键集
-- [ ] T1-7 脚本上游常量：`PIN_UPSTREAM.baseline` / `EXPECTED_PI_WEB_VERSION` / `PI_WEB_PATCH_TAG` → v0.22.0
+- [x] T1-1 pi-desktop：`0001-plugin-platform` 字节级拷贝 + `patches/README.md` rebase 记录
+- [x] T1-2 pi-desktop-hos：4 条字节级拷贝 + `patches/README.md` rebase 记录
+- [x] T1-3 pi-desktop-ark：5 条字节级拷贝 + `0003`/`0005` rebase（采纳 `isHomeRelative`，重放 cwd 沙箱根 + 目录选择器）
+- [x] T1-4 pi-desktop-android：同 ark（`0003-cwd-adb-path-alias-normalize`、`0005-directory-picker`）
+- [x] T1-5 往返校验：四端 apply → 反序 reverse → `git status --porcelain` 为空
+- [x] T1-6 i18n 键集校验：`Object.keys(enMessages)` ⊆ 每个语言包键集
+- [x] T1-7 脚本上游常量：`PIN_UPSTREAM.baseline` / `EXPECTED_PI_WEB_VERSION` / `PI_WEB_PATCH_TAG` → v0.22.0
 
 ## 阶段 2 — 各工程（清理 → 版本 → 构建 → 提交）
 
@@ -85,3 +85,12 @@
 
 - [ ] T10-1 回归复测失败项
 - [ ] T10-2 交付清单：各端产物路径 / 大小 / SHA-256、tag 列表、CI 待人工推送说明
+
+## 本轮结果（2026-12-10 回填）
+
+- **阶段 1–4 全部完成**：四端补丁 v0.22.0 重生成（ark/android 0003 采纳 isHomeRelative 的手工重放，Reviewer 独立复验语义逐字一致）、四端构建、官网/README/CI/AGENTS 更新、Code Review（0 Critical / 2 Important——均已闭环：hos 措辞修正 + 构建验证记录轮次 10 补录）。
+- **阶段 5 测试**：主机侧全绿（补丁往返/编码/键集、四端产物断言、smoke 10 PASS、hos smoke-node22 8 PASS、ark/android 依赖门禁、桌面打包态 e2e **8 PASS/0 FAIL** + probe R1–R7）。
+- **外部阻塞（待用户处理，详见 `logs/20261210-1/TEST_REPORT.md`）**：
+  - Ubuntu arm64 @ 192.168.0.119（pi/pi）与 Debian 12 @ 192.168.0.135（fellow99/1q2w3e4r）SSH 认证均被拒 → Linux arm64 打包/实测未执行（同 0.21.0 轮）；
+  - 鸿蒙两版签名与真机复验按用户指示跳过；Android 真机覆盖装机（adb install -r）+ dumpsys 2200/0.22.0 通过，深度功能沿用上轮结论（标注沿用）。
+- **tag**：六仓 v0.22.0 均已打（指向最终提交）；未推送。
