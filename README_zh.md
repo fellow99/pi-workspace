@@ -146,11 +146,11 @@ git submodule update --init --recursive   # 拉取/刷新全部固定版本的 s
 
 | 项 | 现状 |
 |---|---|
-| 上游基线 | 四版共同消费 `pi` **v1.8.0** + `pi-web` **v0.21.0**（tags `v1.8.0`/`v0.21.0`）；各封装以 `upstream.lock.json` / `runtime.lock.json` 记录锁定 |
-| `pi-desktop` | 版本 **0.21.0**；本轮 Windows 打包构建通过、`smoke-desktop` **10 PASS**（BUILD_ID `hCvm5t0MkhnnjktC8E3yV`，载荷 227.7 MB），`electron-forge make` 产出 `Pi Desktop-0.21.0 Setup.exe`；版本徽标 **`web v0.21.0 · pi v1.8.0`**；**安装-启动-卸载、图片分析对话、打包态 e2e 与 macOS / Linux / Linux arm64 待验证**；tag `v0.21.0` |
-| `pi-desktop-hos` · **Electron on HarmonyOS 版** | 版本 **0.21.0** / `versionCode` **2100**；本轮已完成构建（406,094,614 B HAP）；**因本地签名材料缺失，产出未签名包**，真机复验待设备接入。tag `v0.21.0` |
-| `pi-desktop-ark` · **HarmonyOS 版** | 版本 **0.21.0** / `versionCode` **2100**；进程内 Node `v24.2.0`、进程内 Next 服务、ArkWeb 前端、宿主桥、权限/选择器/通知；本轮已完成构建并 **debug 签名通过**（136,679,867 B HAP，载荷归档 86.2 MiB / SHA-256 `38c975d50e60…`）；真机复验待设备接入。tag `v0.21.0` |
-| `pi-desktop-android` · **Android 版** | 版本 **0.21.0** / `versionCode` **2100**；经 Maven Central `node-runtime` 使用进程内 Node **26.13.0**（small-ICU）、系统 WebView、6 条幂等补丁（`patches/v0.21.0/`）；tag `v0.21.0`；本轮已产出 debug（501,637,937 B）/ release（491,303,275 B）APK；设备复验待执行 |
+| 上游基线 | 四版共同消费 `pi` **v1.9.0** + `pi-web` **v0.22.0**（tags `v1.9.0`/`v0.22.0`）；各封装以 `upstream.lock.json` / `runtime.lock.json` 记录锁定 |
+| `pi-desktop` | 版本 **0.22.0**；本轮 Windows 打包构建通过、`smoke-desktop` **10 PASS / 0 FAIL** 与打包态 `probe-renderer` **R1–R7 PASS**（BUILD_ID `gunSow2IEFCvZgx_hgU4w`，载荷 235.4 MB），`electron-forge make` 产出 `Pi Desktop-0.22.0 Setup.exe`；版本徽标 **`web v0.22.0 · pi v1.9.0`**；**安装-启动-卸载、图片分析对话、打包态 e2e 与 macOS / Linux / Linux arm64 待验证**；tag `v0.22.0` |
+| `pi-desktop-hos` · **Electron on HarmonyOS 版** | 版本 **0.22.0** / `versionCode` **2200**；本轮已完成构建（HAP 未签名——按本轮计划跳过签名；主机侧 `smoke-node22` 8 PASS / 0 FAIL，载荷归档 192.3 MiB）；真机复验按计划跳过。tag `v0.22.0` |
+| `pi-desktop-ark` · **HarmonyOS 版** | 版本 **0.22.0** / `versionCode` **2200**；进程内 Node `v24.2.0`、进程内 Next 服务、ArkWeb 前端、宿主桥、权限/选择器/通知；本轮已完成构建（136,303,028 B 签名 HAP，载荷归档 85.9 MiB / SHA-256 `40be4985af60…`）；真机复验按计划跳过。tag `v0.22.0` |
+| `pi-desktop-android` · **Android 版** | 版本 **0.22.0** / `versionCode` **2200**；经 Maven Central `node-runtime` 使用进程内 Node **26.13.0**（small-ICU）、系统 WebView、7 条幂等补丁（`patches/v0.22.0/`）；tag `v0.22.0`；本轮已产出 debug 与 release APK；**真机覆盖装机（`adb install -r`，不卸载、数据保留；`dumpsys` 断言 2200/0.22.0）并通过基本功能验证** |
 | 运行时包 | 鸿蒙：`@fellow99/node-bridge` **0.1.0** + `@fellow99/node-runtime` **24.2.0**（ohpm）；安卓：`aosp-node-bridge` **0.2.0** + `io.github.fellow99:node-runtime` **26.13.0**（Maven Central） |
 | 上游改动 | 桌面壳 **1 条** · Electron on HarmonyOS 版 **3 条**已登记 · HarmonyOS 版 **6 条** · Android 版 **6 条**幂等补丁 —— 均不 fork 上游源码 |
 | `pi-desktop-website` | 纯静态双页站点（`index.html` / `index_zh.html`，无框架、零外部请求），经 GitHub Actions 部署到 GitHub Pages |
@@ -185,7 +185,7 @@ git submodule update --init --recursive   # 拉取/刷新全部固定版本的 s
 | 系统托盘 | ✅ | ➖ | ❌ | ❌ |
 | 外链交系统浏览器 | ✅ | ✅ | ✅ | ✅ |
 | 项目信任门禁 | ✅ | ✅ | ✅ | ✅ |
-| 对 pi-web v0.21.0 补丁数 | 1 | 6 | 3 | 6 |
+| 对 pi-web v0.22.0 补丁数 | 1 | 4 | 7 | 7 |
 
 ## 许可
 
