@@ -68,6 +68,7 @@
 - **FR-014-012** 禁用/卸载 MUST 使三部分同时消失：Node 侧停止、面板标签页消失、设置分区摘除。
 - **FR-014-013** 单个插件加载失败 MUST NOT 影响其它插件或宿主本身。
 - **FR-014-014** 宿主 MUST 纳入应用退出链，退出前 stop 所有插件（无残留子进程）。
+- **FR-014-015** `host.spawn.node(args, opts?)`（权限 `spawn.node`）：以 argv 数组（无 shell）拉起独立进程，返回句柄 `{pid, output(), kill(), onExit()}`；宿主跟踪全部句柄，插件停用/卸载时 MUST 自动 kill（无残留子进程）；isolated 下未申报 MUST 硬拒 `permission_denied`，inprocess 只申报/告警；宿主未注入执行器（ark/android）MUST 返回 `capability_unavailable`。
 
 ### 2.3 运行模式（进程内 / 独立进程）
 
@@ -85,6 +86,7 @@
 - **FR-014-032** 宿主与 pi-web 路由 MUST 为**进程内函数调用**（不引入端口/协议）。
 - **FR-014-033** 插件 UI 模块经 `GET /api/plugins/<id>/ui` 提供：root 约束（realpath 防逃逸）、`.js/.mjs/.ts/.mts`、2 MiB 上限、mtime 缓存、禁止越出插件目录。
 - **FR-014-034** `GET /api/plugins` MUST 返回已装插件清单（id/name/version/slots/settings schema/状态/runtime），MUST NOT 返回 secrets 明文。
+- **FR-014-035** `PluginHostAPI.piwebBaseUrl`：内嵌 pi-web 同源基址只读字符串（启动期常量，无权限门槛）；inprocess 随 host 对象给出，isolated 经 worker 握手注入；纯新增字段，contract 1 向后兼容。
 
 ### 2.5 UI 槽位
 
@@ -132,10 +134,10 @@
 |---|---|
 | `PiDesktopManifest` | `package.json#PiDesktop`（contract/node/ui/settings/slots/permissions/runtime） |
 | `PluginRecord` | `plugins.json` 条目（id/source/version/enabled/runtime/installedAt/manifestHash） |
-| `PluginHostAPI` | 插件 Node 入口收到的 `host`：`config`/`events`/`native`/`piweb`/`log`/`onShutdown`/`manifest` |
+| `PluginHostAPI` | 插件 Node 入口收到的 `host`：`config`/`events`/`native`/`piweb`/`piwebBaseUrl`/`spawn`/`log`/`onShutdown`/`manifest` |
 | `PluginUiApi` | UI 模块收到的 `ctx`：`invoke`/`on`/`emit`/`theme`/`locale`/`close` |
 | `GatewayMessage` | `{id,method,params}` / `{id,result}` / `{id,error}` / `{channel,data}` |
-| `Permission` | `native.dialog`/`native.notification`/`native.clipboard`/`native.shell-open`/`native.window`/`piweb.api`/`agentdir.read`/`agentdir.write`/`fs.read`/`fs.write`/`net.outbound`/`config.own` |
+| `Permission` | `native.dialog`/`native.notification`/`native.clipboard`/`native.shell-open`/`native.window`/`piweb.api`/`agentdir.read`/`agentdir.write`/`fs.read`/`fs.write`/`net.outbound`/`config.own`/`spawn.node` |
 
 ---
 
@@ -177,4 +179,5 @@
 | hos 接线 | ✅ 代码同构 + `collect-app` 投放宿主文件与包；HAP 构建需重装载荷 ⬜ |
 | ark / android 接线 | ✅ 适配层代码 + `assemble-payload` 投放宿主包；APK/HAP 构建需重装载荷 ⬜ |
 | 功能测试（Windows x64 本机） | ✅ **80/80 通过**：单元 56 + 集成 18（HTTP）+ UI 6（Playwright 真实浏览器）；证据 `pi-desktop/logs/20261210-1/`（`logs/` 为仓库忽略目录，本地留存） |
+| 反向需求增补（20261211）：`host.piwebBaseUrl` + `host.spawn.node` | ✅ 已实现：单测 60/60（新增 TC-016/016b/017/018 双模式等价、权限硬拒、未注入降级）+ desktop/hos 接线（utilityProcess wrapper 执行器）+ R2 真机 spike 结论（ELECTRON_RUN_AS_NODE 在 Electron 43.7.9 失效，已文档化并改走 spawn 注入） |
 | 打包态 / Electron `utilityProcess` 真分支 / 移动三端 | ⬜ 待安排（本会话自身即 pi-desktop，无法启动第二实例） |

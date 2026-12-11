@@ -55,3 +55,11 @@
 - [ ] T7-4 移动三端构建（需重装载荷 + DevEco/AS 环境，本轮未跑）
 - [x] T7-5 功能测试（Windows x64 本机）：80/80 通过（`pi-desktop/logs/20261210-1/{TEST_CHECKLIST,TEST_REPORT}.md` + `harness.mjs` + 截图）；隔离方式为临时配置根 + 随机端口，未干扰运行中的 pi-desktop
 - [ ] T7-6 打包态与 Electron `utilityProcess` 真分支（需独立机器/非本会话）
+
+## T8 反向需求增补（20261211-plugin-platform-需求：piwebBaseUrl + spawn.node）
+
+- [x] T8-1 `PluginHostAPI.piwebBaseUrl`：inprocess 随 host 对象；isolated 经 `GatewayWorkerBoot` 握手注入；契约类型 + 双模式等价断言（TC-I001/003 增补）
+- [x] T8-2 `host.spawn.node`：契约类型（`PluginSpawnApi`/`PluginSpawnedProcess`）、新权限 `spawn.node`、inprocess 与 isolated 双侧接线、宿主跟踪 + 停用 kill（TC-016/016b/017/018）
+- [x] T8-3 desktop / hos 接线：utilityProcess wrapper 执行器（生成式脚本、退出即删）；ark/android 不注入 → `capability_unavailable`
+- [x] T8-4 R2 真机 spike：Electron 43.7.9 验证 `ELECTRON_RUN_AS_NODE` 退路 → 结论「不可用（Electron 28 起移除）」写入 `docs/014-插件机制.md` §5.3.1 与 plugin-host README §4
+- [x] T8-5 文档回写：`docs/014-插件机制.md`（宿主 API 示例按 as-built 校正 + 新增 §5.3.1）、plugin-host README、spec §2/§4/§8
