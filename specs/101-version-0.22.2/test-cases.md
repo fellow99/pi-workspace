@@ -1,4 +1,15 @@
 # 101-version-0.22.2 — 测试用例（官网 + 四壳构建产物）
+> 执行记录（2026-12-15 凌晨自动执行）
+
+| 用例 | 结果 | 证据 |
+|---|---|---|
+| TC-01 官网双页 | ✅ PASS | `Deploy to GitHub Pages` success（run on b4beb24）；EN/ZH 6 section / 7 card 结构一致 |
+| TC-02 补丁链（四壳） | ✅ PASS | pristine worktree 依次 apply + 反序 reverse：desktop 1/1、hos 4/4、ark 7/7、android 7/7 全部 dirty=0 |
+| TC-02b CI 类型检查 | ✅ PASS（两轮修复后） | desktop CI run `49344599312` 四平台全绿；android build-release run `49350073971`/`49350124123` 双绿 |
+| TC-03 CI 引用 | ✅ PASS | PI_REF/PI_WEB_REF/PI_WEB_TAG/SHA 钉住全部更新；desktop CI/Release、android build-release 全绿 |
+| TC-04a Windows 本机 | ⚠️ 受限 | 本机即运行中的 pi-desktop（进程隔离，符合预期）；本地 `next build` 受上游 v0.22.2 webpack 内存回归阻塞（见 spec §5），改由 CI 产出正式产物 |
+| TC-04b Linux arm64 | ⚠️ 部分 | CI `ubuntu-24.04-arm` 产出 `Pi.Desktop-linux-arm64-0.22.2.zip`/arm64.deb/rpm（12 资产）；远端 192.168.0.119 部署冒烟：进程存活 + 进程内 Next 服务器绑定 loopback（Xvfb/GPU 限制致 GUI 响应未完成，如实记录） |
+| TC-04c Android 真机 | ✅ PASS | `install -r` 覆盖安装成功（数据保留）；`dumpsys` versionCode=2202/versionName=0.22.2；启动后 UI 渲染、会话数据留存 |
 
 ## TC-01 官网 EN/ZH 双页结构与版本口径（pi-desktop-website）
 
