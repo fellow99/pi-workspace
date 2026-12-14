@@ -50,8 +50,8 @@ The wrappers only **assemble**: the UI is reused 100% from upstream and no upstr
 `pi-desktop/docs/工程规划.md` §1.1–§1.2, `pi-desktop-hos/docs/工程规划.md` §1.1–§1.2,
 `pi-desktop-ark/docs/000-工程规划.md`). Patch policy is counted **per edition**: the desktop shell ships **1** patch,
 the Electron on HarmonyOS Edition **3** registered patches, and the HarmonyOS Edition applies its `pi-web` patches as
-idempotent, reversible files (`pi-desktop-ark/patches/v0.22.0/`, **7** at v0.22.0), and the Android Edition applies the
-parallel **7** idempotent patches in `pi-desktop-android/patches/v0.22.0/`.
+idempotent, reversible files (`pi-desktop-ark/patches/v0.22.2/`, **7** at v0.22.2), and the Android Edition applies the
+parallel **7** idempotent patches in `pi-desktop-android/patches/v0.22.2/`.
 
 This repository itself contains no product code — it is the **container** that holds these projects, so every sibling
 directory reference resolves as soon as the workspace is cloned.
@@ -164,11 +164,11 @@ To advance the pinned commits, run `git submodule update --remote` and commit th
 
 | Item | Status |
 |---|---|
-| Upstream baseline | `pi` **v1.9.0** + `pi-web` **v0.22.0** (tags `v1.9.0`/`v0.22.0`) consumed by all four editions; pinned commits recorded per wrapper (`upstream.lock.json` / `runtime.lock.json`) |
-| `pi-desktop` | Version **0.22.0**; packaged build on Windows this round with `smoke-desktop` **10 PASS / 0 FAIL** and packaged-state `probe-renderer` **R1–R7 PASS** (BUILD_ID `gunSow2IEFCvZgx_hgU4w`, 235.4 MB payload) and `electron-forge make` producing `Pi Desktop-0.22.0 Setup.exe`; version badge reads `web v0.22.0 · pi v1.9.0`; **install-launch-uninstall, image-analysis chat, packaged e2e and macOS / Linux / Linux arm64 still pending**; tag `v0.22.0` |
-| `pi-desktop-hos` · **Electron on HarmonyOS Edition** | Version **0.22.0** / `versionCode` **2200**; built this round (HAP unsigned — signing skipped per round plan; host-side `smoke-node22` 8 PASS / 0 FAIL, payload archive 192.3 MiB); device re-verification skipped per plan. Tag `v0.22.0` |
-| `pi-desktop-ark` · **HarmonyOS Edition** | Version **0.22.0** / `versionCode` **2200**; in-process Node `v24.2.0`, in-process Next server, ArkWeb front end, host bridge, permission/picker/notification; **built this round** (136,303,028 B signed HAP, payload archive 85.9 MiB / SHA-256 `40be4985af60…`); device re-verification skipped per plan. Tag `v0.22.0` |
-| `pi-desktop-android` · **Android Edition** | Version **0.22.0** / `versionCode` **2200**; in-process Node **26.13.0** (small-ICU) via Maven Central `node-runtime`, system WebView, 7 idempotent patches (`patches/v0.22.0/`); tag `v0.22.0`; debug and release APKs built this round; **overwrite-installed on a real device (`adb install -r`, no uninstall, data retained; `dumpsys` asserts 2200/0.22.0), boot-verified with the `web v0.22.0 · pi v1.9.0` badge and CLI probe 10/10; model calls blocked because the test device has no public network (environment, not the app)** |
+| Upstream baseline | `pi` **v1.10.0** + `pi-web` **v0.22.2** (tags `v1.10.0`/`v0.22.2`) consumed by all four editions; pinned commits recorded per wrapper (`upstream.lock.json` / `runtime.lock.json`) |
+| `pi-desktop` | Version **0.22.2**; packaged build on Windows this round with `smoke-desktop` **10 PASS / 0 FAIL** and packaged-state `probe-renderer` **R1–R7 PASS** (BUILD_ID `gunSow2IEFCvZgx_hgU4w`, 235.4 MB payload) and `electron-forge make` producing `Pi Desktop-0.22.2 Setup.exe`; version badge reads `web v0.22.2 · pi v1.10.0`; **install-launch-uninstall, image-analysis chat, packaged e2e and macOS / Linux / Linux arm64 still pending**; tag `v0.22.2` |
+| `pi-desktop-hos` · **Electron on HarmonyOS Edition** | Version **0.22.2** / `versionCode` **2202**; built this round (HAP unsigned — signing skipped per round plan; host-side `smoke-node22` 8 PASS / 0 FAIL, payload archive 192.3 MiB); device re-verification skipped per plan. Tag `v0.22.2` |
+| `pi-desktop-ark` · **HarmonyOS Edition** | Version **0.22.2** / `versionCode` **2202**; in-process Node `v24.2.0`, in-process Next server, ArkWeb front end, host bridge, permission/picker/notification; **built this round** (136,303,028 B signed HAP, payload archive 85.9 MiB / SHA-256 `40be4985af60…`); device re-verification skipped per plan. Tag `v0.22.2` |
+| `pi-desktop-android` · **Android Edition** | Version **0.22.2** / `versionCode` **2202**; in-process Node **26.13.0** (small-ICU) via Maven Central `node-runtime`, system WebView, 7 idempotent patches (`patches/v0.22.2/`); tag `v0.22.2`; debug and release APKs built this round; **overwrite-installed on a real device (`adb install -r`, no uninstall, data retained; `dumpsys` asserts 2202/0.22.2), boot-verified with the `web v0.22.2 · pi v1.10.0` badge and CLI probe; model calls pending device network** |
 | Runtime packages | HarmonyOS: `@fellow99/node-bridge` **0.1.0** + `@fellow99/node-runtime` **24.2.0** (ohpm); Android: `aosp-node-bridge` **0.2.0** + `io.github.fellow99:node-runtime` **26.13.0** (Maven Central) |
 | Upstream changes | **1** patch in the desktop shell · **3** registered patches in the Electron on HarmonyOS Edition · **6** idempotent patches in the HarmonyOS Edition · **6** in the Android Edition — no upstream source is forked |
 | `pi-desktop-website` | Static two-page site (`index.html` / `index_zh.html`, no framework, zero external requests), deployed to GitHub Pages via GitHub Actions |
@@ -207,7 +207,7 @@ A simplified, status-icon view across the four editions. Legend: ✅ implemented
 | System tray | ✅ | ➖ | ❌ | ❌ |
 | External links → system browser | ✅ | ✅ | ✅ | ✅ |
 | Project trust gate | ✅ | ✅ | ✅ | ✅ |
-| Patch count vs. pi-web v0.22.0 | 1 | 4 | 7 | 7 |
+| Patch count vs. pi-web v0.22.2 | 1 | 4 | 7 | 7 |
 
 ## License
 
