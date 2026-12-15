@@ -132,6 +132,21 @@ upstream source fork. Differences are confined to the runtime and platform integ
 packaging form, network binding, platform capability gaps) and are documented by each wrapper's own README and
 `docs/工程规划.md`; the HarmonyOS Edition's runtime contract lives in [`ohos-node-bridge` `docs/000-工程规划.md`](https://github.com/fellow99/ohos-node-bridge/blob/main/docs/000-工程规划.md) §6.
 
+## Plugin architecture
+
+There are **three plugin layers**, kept strictly apart — see [`docs/014-插件机制.md`](docs/014-插件机制.md) for the
+full analysis and design:
+
+| Layer | Mechanism | Who owns it |
+|---|---|---|
+| **pi (agent core)** | TypeScript extension system (`ExtensionAPI`: tools, commands, shortcuts, providers, renderers, system-prompt hooks, event interception) plus the file-based resource quartet: Skills, prompt templates, Themes, and Pi Packages (npm/git bundles). Also MCP servers and built-in extensions (`builtin:codemode/tool-search/mcp/llama`). | upstream — loaded from `~/.pi/agent/` and `.pi/`, project-trust gated |
+| **pi-web (browser UI)** | Reuses the pi extension system in-process (binding `ctx.mode="tui"` so extension UI works in the browser) and layers exactly **three integration hooks** on top: web cards (`pi-web/v1/tool-card` + `claim-ui`, ADR 0008 — extension-drawn browser UI for tool calls), the session-row context-menu event, and the session-liveness keep-alive registry. No plugin marketplace of its own; plugin management is pi-packages via Settings. | upstream |
+| **Pi Desktop shells** | A **shell-native plugin platform** (spec `014-plugin-platform`, patch `P014-1`): an ordinary npm/git package whose manifest carries a `PiDesktop` marker is taken over by this mechanism. One small pi-web patch (applied at build time, rolled back after) opens **generic slots**: right-panel tabs (`kind:"plugin"`), dynamically registered Settings sections, and a same-origin `/api/platform-plugins/*` + SSE channel. A plugin ships one Node entry (lifecycle, native capabilities, shell-private config) plus an optional self-contained UI module (sandboxed `srcDoc` iframe, theme-aware). Communication stays on the data-plane discipline: same-origin HTTP up, SSE down. | this workspace — installed under `~/.pi-desktop/`, never touching `~/.pi` |
+
+Why a third layer instead of reusing pi extensions: lifecycle (product-level, survives sessions vs. per-session), UI expression (arbitrary panels vs. web cards only), config (shell-private vs. shared agentDir), capability surface (shell/native + background services vs. agent behavior), and a product-level management plane (enable/disable/update/logs) — pi's system answers none of these. The platform patch is registered per upstream tag (currently `v0.22.2`), idempotent, round-trip SHA-256 verified, and reverted after each build so `../pi-web` stays pristine.
+
+Per-shell availability: the Electron shells (`pi-desktop`, `pi-desktop-hos`) additionally support **isolated-process** plugins (Electron `utilityProcess` / `ELECTRON_RUN_AS_NODE` fork) with hard-enforced permission gates; `pi-desktop-ark` and `pi-desktop-android` are in-process only (their embedded Node runtime cannot fork). Isolated plugins get crash isolation and real sandbox boundaries; in-process plugins rely on declaration + audit. The design's open questions (shared host package vs. vendored, marketplace) are tracked in the doc's §7.
+
 ## Submodules
 
 All entries are recorded in [`.gitmodules`](.gitmodules):
