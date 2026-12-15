@@ -10,6 +10,7 @@
 | TC-04a Windows 本机 | ⚠️ 受限 | 本机即运行中的 pi-desktop（进程隔离，符合预期）；本地 `next build` 受上游 v0.22.2 webpack 内存回归阻塞（见 spec §5），改由 CI 产出正式产物 |
 | TC-04b Linux arm64 | ⚠️ 部分 | CI `ubuntu-24.04-arm` 产出 `Pi.Desktop-linux-arm64-0.22.2.zip`/arm64.deb/rpm（12 资产）；远端 192.168.0.119 部署冒烟：进程存活 + 进程内 Next 服务器绑定 loopback（Xvfb/GPU 限制致 GUI 响应未完成，如实记录） |
 | TC-04c Android 真机 | ✅ PASS | `install -r` 覆盖安装成功（数据保留）；`dumpsys` versionCode=2202/versionName=0.22.2；启动后 UI 渲染、会话数据留存 |
+| TC-04d 鸿蒙真机（HOS + Ark） | ✅ PASS | **HOS**：签名 HAP 313.4 MB（Profile type=debug 断言通过）→ `install -r` → 启动全链路（进程内 Next 监听 45701 → `/api/web-auth` 200 → 鉴权注入 → 首屏就绪）；截图版本徽标 **`v0.22.2 · web · pi v1.10.0`**、历史数据留存。**Ark**：签名 HAP 136.3 MB → 装机启动 → ArkWeb 资源加载活跃、UI 同徽标（设备 HUAWEI MateBook Pro API 26，2026-12-15） |
 
 ## TC-01 官网 EN/ZH 双页结构与版本口径（pi-desktop-website）
 
