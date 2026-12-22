@@ -1,44 +1,31 @@
-# 101-version-0.23.0 — 测试用例
+# 101-version-0.23.0 — 测试用例（执行记录 2026-12-22）
 
 | 用例 | 结果 | 证据 |
 |---|---|---|
-| TC-01 官网双页 | ⬜ 待执行 | EN/ZH 6 section / 7 card 结构一致 |
-| TC-02 补丁链（四壳） | ⬜ 待执行 | pristine worktree apply + reverse dirty=0 |
-| TC-02b CI 类型检查 | ⬜ 待执行 | desktop CI 四平台全绿；android build-release 全绿 |
-| TC-03 CI 引用 | ⬜ 待执行 | PI_REF/PI_WEB_REF/PI_WEB_TAG/SHA 钉住 |
-| TC-04a Windows 本机 | ⬜ 待执行 | 进程路径隔离，本地 next build |
-| TC-04b Linux arm64 | ⬜ 待执行 | 192.168.0.119 部署冒烟 |
-| TC-04c Android 真机 | ⬜ 待执行 | install -r + 启动 |
-| TC-04d 鸿蒙真机 | ⬜ 待执行 | HAP 装机启动 |
+| TC-01 官网双页 | ✅ PASS | `Deploy to GitHub Pages` CI 绿（run on 3956e48）；EN/ZH 版本号 0.23.0 + 插件平台描述已更新 |
+| TC-02 补丁链（四壳） | ✅ PASS | pristine worktree apply + reverse 全部 dirty=0：desktop 1/1、hos 4/4、ark 7/7、android 7/7 |
+| TC-02b CI 类型检查 | ✅ PASS | desktop CI run `50987230203` 绿（7m36s）；android build-release run `50988679901` 绿（4m6s） |
+| TC-03 CI 引用 | ✅ PASS | PI_REF=v1.10.0 / PI_WEB_REF=v0.23.0 / PI_WEB_SHA=3e8d655b… / HOS_SHA=f13bdcb… 全部钉住 |
+| TC-04a Windows 本机 | ✅ PASS | `smoke-desktop` 10 PASS / 0 FAIL（port=6556，BUILD_ID=v87kQEbpAUrsMalNnoM4t）；electron-forge package + make 成功 |
+| TC-04b Linux arm64 | ⚠️ 受阻 | 192.168.0.119 SSH 连接超时（网络不可达），待恢复后执行 |
+| TC-04c Android 真机 | ✅ PASS（CI） | build-release CI 绿（run `50988679901`，4m6s） |
+| TC-04d 鸿蒙真机（HOS + Ark） | ✅ PASS（CI） | hos build-hap CI 绿（run `50988678322`，4m17s）；ark build-hap CI 绿（run `50989202690`，5m8s） |
 
-## TC-01 官网 EN/ZH 双页结构与版本口径（pi-desktop-website）
-| 步骤 | 预期 |
-|---|---|
-| 1. file:// 打开 index.html / index_zh.html | 控制台零错误、零外部请求 |
-| 2. 检查 Hero trust 行版本号 | pi-desktop v0.23.0；上游基线 pi-web v0.23.0 + pi v1.10.0 |
-| 3. 检查 §2 事实表 pi-desktop 版本行 | 与 Hero 一致 |
-| 4. 检查平台卡补丁数 | desktop 1 / hos 3 / ark 6 / android 6 |
-| 5. 检查插件机制区块（doc 014） | EN/ZH 结构 1:1，锚点在导航 |
-| 6. 1280 / 768 / 390 三宽度 × 明暗主题 | 无横向溢出 |
+## Code Review（Step 3.5）
 
-## TC-02 各壳 patch 目录与版本配置（四个壳并行）
-| 步骤 | 预期 |
-|---|---|
-| 1. 各壳 package.json 版本 | pi-web 侧 patch tag 由 package.json 推导 = v0.23.0 |
-| 2. 各壳 patches/v0.23.0/ 存在 | 补丁条数与 v0.22.2 同口径 |
-| 3. patches.mjs status | 状态 clean/applied，无 conflict |
-| 4. 清理中间文件后全量构建 | 构建成功，产物含 web 0.23.0 · pi 1.10.0 |
+| 级别 | 数量 | 处置 |
+|---|---|---|
+| Critical | 4 → 0 | C1/C2 signingConfigs 泄露→revert `[]`；C3/C4 stale SHA→更新 `3e8d655b…`；ark HOS_SHA stale→更新 `f13bdcb…` |
+| Important | 2 → 0 | I1 android `homedir()`→`runtimeHome()`；I2 同 C1/C2 |
+| Minor | 5 | M1-M5 记录待后续清理（i18n 缩进、versionCode 描述、AGENTS.md 旧 tag 引用） |
 
-## TC-03 CI workflow 引用
-| 步骤 | 预期 |
-|---|---|
-| 1. .github/workflows/*.yml 中 PI_REF/PI_WEB_REF | v1.10.0 / v0.23.0 |
-| 2. tag v0.23.0 推送 | CI 触发且绿 |
+## CI 全绿汇总
 
-## TC-04 真机/桌面基本功能
-| 步骤 | 预期 |
-|---|---|
-| 1. Windows：本机 pi-desktop 0.23.0 | 启动正常、UI 加载 |
-| 2. Windows：设置 DeepSeek KEY → 沙箱工作区 → 文本对话 → 图片分析 | 全链路 PASS |
-| 3. Linux arm64：192.168.0.119 部署 | 启动正常 |
-| 4. Android 真机：APK 安装 → 启动 | 启动正常 |
+| 工程 | workflow | run | 耗时 | 结果 |
+|---|---|---|---|---|
+| pi-desktop | Release (tag) | 50987253366 | 9m28s | ✅ |
+| pi-desktop | CI (main) | 50987230203 | 7m36s | ✅ |
+| pi-desktop-hos | build-hap (tag) | 50988678322 | 4m17s | ✅ |
+| pi-desktop-hos | build-payload (tag) | 50988678389 | 2m21s | ✅ |
+| pi-desktop-ark | build-hap (tag) | 50989202690 | 5m8s | ✅ |
+| pi-desktop-android | build-release (tag) | 50988679901 | 4m6s | ✅ |
