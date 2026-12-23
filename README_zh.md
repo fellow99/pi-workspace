@@ -42,7 +42,7 @@ CLI / RPC / JSON / SDK 四个集成入口；`Pi Web` 是它的社区浏览器界
 
 各封装只做**装配**：UI 100% 复用上游，不 fork、不改上游源码（依据：`pi-desktop/docs/工程规划.md` §1.1–§1.2、
 `pi-desktop-hos/docs/工程规划.md` §1.1–§1.2、`pi-desktop-ark/docs/000-工程规划.md`）。补丁按**版别**计：桌面壳
-**1 条**、Electron on HarmonyOS 版 **3 条**已登记补丁、HarmonyOS 版以幂等可逆的补丁文件施加
+**1 条**、Electron on HarmonyOS 版 **4 条**已登记补丁、HarmonyOS 版以幂等可逆的补丁文件施加
 （`pi-desktop-ark/patches/v0.24.1/`，v0.24.1 时为 **7** 条），Android 版在 `pi-desktop-android/patches/v0.24.1/` 施加同构的 **7** 条幂等补丁。
 
 本仓库自身不含产品代码 —— 它是承载这些工程的**容器**，让所有兄弟目录引用在 clone 下来时天然成立。
