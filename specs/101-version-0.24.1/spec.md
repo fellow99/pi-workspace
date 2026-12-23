@@ -1,6 +1,6 @@
 # 101-version-0.24.1 — 版本升级（pi-web v0.24.1 + pi v1.11.0 → 四壳 + 官网 + CI）
 
-> 需求编号：`101-version-0.24.1` · 状态：开发中 · 父工程规格入口
+> 需求编号：`101-version-0.24.1` · 状态：已发布（2026-12-24） · 父工程规格入口
 > 上游 release：https://github.com/agegr/pi-web/releases/tag/v0.24.1（同查 v0.24.0）
 
 ## 1. 背景
