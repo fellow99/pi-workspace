@@ -1,6 +1,6 @@
 # 101-version-0.25.0 — 版本升级（pi-web v0.25.0 + pi v1.11.0 → 四壳 + 官网 + CI）
 
-> 需求编号：`101-version-0.25.0` · 状态：进行中
+> 需求编号：`101-version-0.25.0` · 状态：已发布（2026-12-25；部分真机 / arm64 环境待 CI 或测试机）
 > 上游 release：https://github.com/agegr/pi-web/releases/tag/v0.25.0
 
 ## 1. 背景
