@@ -42,7 +42,7 @@
 - [ ] F1（仅 smoke/构建，实机 UI 未跑） Windows x64 基本功能四件套
 - [ ] F2（交 CI） Debian 12 x64（CI）
 - [ ] F3（阻塞：arm64 主机不可达） Ubuntu arm64 基本功能四件套 + 部署包
-- [ ] F4（无设备，交 CI） Android 真机四件套（CI）
+- [ ] F4（Android 真机覆盖安装/启动/版本/消息发送通过；设备无网络，联网回复待补测） Android 真机四件套（CI）
 - [x] F5 鸿蒙真机（HOS + Ark 在 HAD-W32 补测通过） 鸿蒙真机（CI）
 - [ ] F6（受限未抽测） 能力对照清单抽测
 
