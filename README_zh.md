@@ -148,8 +148,8 @@ git submodule update --init --recursive   # 拉取/刷新全部固定版本的 s
 |---|---|
 | 上游基线 | 四版共同消费 `pi` **v1.11.0** + `pi-web` **v0.25.0**（tags `v1.11.0`/`v0.25.0`）；各封装以 `upstream.lock.json` / `runtime.lock.json` 记录锁定 |
 | `pi-desktop` | 版本 **0.25.0**；本轮 Windows 打包构建通过、`smoke-desktop` **10 PASS / 0 FAIL**（从打包态 pi-dist 起服；BUILD_ID `aRLjdMQ8kNLHRNiOIcqBA`，载荷 197.9 MB）；打包态渲染探针移至干净的测试机（本机即日常驱动程序）；版本徽标 **`web v0.25.0 · pi v1.11.0`**；**安装-启动-卸载、打包态 e2e 与 Linux arm64 待验证（本轮 arm64 测试机不可达）**；tag `v0.25.0` |
-| `pi-desktop-hos` · **Electron on HarmonyOS 版** | 版本 **0.25.0** / `versionCode` **2500**；本轮已完成构建（HAP 未签名——本地签名材料缺失，与上轮同口径；主机侧 `smoke-node22` 8 PASS / 2 SKIP / 0 FAIL，Node 版本项 SKIP——本机无 Node 22，`--allow-any-node` 放行）；真机复验按计划跳过。tag `v0.25.0` |
-| `pi-desktop-ark` · **HarmonyOS 版** | 版本 **0.25.0** / `versionCode` **2500**；进程内 Node `v24.2.0`、进程内 Next 服务、ArkWeb 前端、宿主桥、权限/选择器/通知；本轮已完成构建（138,547,004 B 未签名 HAP，载荷按 v0.25.0 基线重建）；真机复验按计划跳过。tag `v0.25.0` |
+| `pi-desktop-hos` · **Electron on HarmonyOS 版** | 版本 **0.25.0** / `versionCode` **2500**；本轮已完成构建（HAP 未签名——本地签名材料缺失，与上轮同口径；主机侧 `smoke-node22` 8 PASS / 2 SKIP / 0 FAIL，Node 版本项 SKIP——本机无 Node 22，`--allow-any-node` 放行）；真机复验通过（HAD-W32：版本徽标 + DeepSeek 文本对话）。tag `v0.25.0` |
+| `pi-desktop-ark` · **HarmonyOS 版** | 版本 **0.25.0** / `versionCode` **2500**；进程内 Node `v24.2.0`、进程内 Next 服务、ArkWeb 前端、宿主桥、权限/选择器/通知；本轮已完成构建（138,547,004 B 未签名 HAP，载荷按 v0.25.0 基线重建）；真机复验通过（HAD-W32：版本徽标 + 历史会话加载 + 实时 DeepSeek 回复）。tag `v0.25.0` |
 | `pi-desktop-android` · **Android 版** | 版本 **0.25.0** / `versionCode` **2500**；经 Maven Central `node-runtime` 使用进程内 Node **26.13.0**（small-ICU）、系统 WebView、7 条幂等补丁（`patches/v0.25.0/`）；tag `v0.25.0`；本轮已产出 debug（503,997,233 B）与 release（493,662,567 B）APK，`versionCode` 已由 release 清单断言；**真机验证本轮待执行** |
 | 运行时包 | 鸿蒙：`@fellow99/node-bridge` **0.1.0** + `@fellow99/node-runtime` **24.2.0**（ohpm）；安卓：`aosp-node-bridge` **0.2.0** + `io.github.fellow99:node-runtime` **26.13.0**（Maven Central） |
 | 上游改动 | 桌面壳 **1 条** · Electron on HarmonyOS 版 **4 条**已登记 · HarmonyOS 版 **7 条** · Android 版 **7 条**幂等补丁 —— 均不 fork 上游源码 |
