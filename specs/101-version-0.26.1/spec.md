@@ -1,6 +1,6 @@
 # 101-version-0.26.1 — 版本升级（pi-web v0.26.1 + pi v1.12.0 → 四壳 + 官网 + CI）
 
-> 需求编号：`101-version-0.26.1` · 状态：进行中
+> 需求编号：`101-version-0.26.1` · 状态：已发布（Android 真机验证通过；其余端测试按约定暂缓）
 > 上游 release：https://github.com/agegr/pi-web/releases/tag/v0.26.1 （含 v0.26.0）
 
 ## 1. 背景

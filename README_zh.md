@@ -42,8 +42,9 @@ CLI / RPC / JSON / SDK 四个集成入口；`Pi Web` 是它的社区浏览器界
 
 各封装只做**装配**：UI 100% 复用上游，不 fork、不改上游源码（依据：`pi-desktop/docs/工程规划.md` §1.1–§1.2、
 `pi-desktop-hos/docs/工程规划.md` §1.1–§1.2、`pi-desktop-ark/docs/000-工程规划.md`）。补丁按**版别**计：桌面壳
-**1 条**、Electron on HarmonyOS 版 **4 条**已登记补丁、HarmonyOS 版以幂等可逆的补丁文件施加
-（`pi-desktop-ark/patches/v0.25.0/`，v0.25.0 时为 **7** 条），Android 版在 `pi-desktop-android/patches/v0.25.0/` 施加同构的 **7** 条幂等补丁。
+**1 条**、Electron on HarmonyOS 版 **3 条**已登记补丁、HarmonyOS 版以幂等可逆的补丁文件施加
+（`pi-desktop-ark/patches/v0.26.1/`，v0.26.1 时为 **6** 条），Android 版在 `pi-desktop-android/patches/v0.26.1/` 施加同构的 **6** 条幂等补丁。
+（会话导出守卫已在 v0.26.1 退役，因上游 pi-web #2311 删除了 CLI-spawn 导出路径。）
 
 本仓库自身不含产品代码 —— 它是承载这些工程的**容器**，让所有兄弟目录引用在 clone 下来时天然成立。
 
@@ -146,11 +147,11 @@ git submodule update --init --recursive   # 拉取/刷新全部固定版本的 s
 
 | 项 | 现状 |
 |---|---|
-| 上游基线 | 四版共同消费 `pi` **v1.11.0** + `pi-web` **v0.25.0**（tags `v1.11.0`/`v0.25.0`）；各封装以 `upstream.lock.json` / `runtime.lock.json` 记录锁定 |
-| `pi-desktop` | 版本 **0.25.0**；本轮 Windows 打包构建通过、`smoke-desktop` **10 PASS / 0 FAIL**（从打包态 pi-dist 起服；BUILD_ID `aRLjdMQ8kNLHRNiOIcqBA`，载荷 197.9 MB）；打包态渲染探针移至干净的测试机（本机即日常驱动程序）；版本徽标 **`web v0.25.0 · pi v1.11.0`**；**安装-启动-卸载、打包态 e2e 与 Linux arm64 待验证（本轮 arm64 测试机不可达）**；tag `v0.25.0` |
-| `pi-desktop-hos` · **Electron on HarmonyOS 版** | 版本 **0.25.0** / `versionCode` **2500**；本轮已完成构建（HAP 未签名——本地签名材料缺失，与上轮同口径；主机侧 `smoke-node22` 8 PASS / 2 SKIP / 0 FAIL，Node 版本项 SKIP——本机无 Node 22，`--allow-any-node` 放行）；真机复验通过（HAD-W32：版本徽标 + DeepSeek 文本对话）。tag `v0.25.0` |
-| `pi-desktop-ark` · **HarmonyOS 版** | 版本 **0.25.0** / `versionCode` **2500**；进程内 Node `v24.2.0`、进程内 Next 服务、ArkWeb 前端、宿主桥、权限/选择器/通知；本轮已完成构建（138,547,004 B 未签名 HAP，载荷按 v0.25.0 基线重建）；真机复验通过（HAD-W32：版本徽标 + 历史会话加载 + 实时 DeepSeek 回复）。tag `v0.25.0` |
-| `pi-desktop-android` · **Android 版** | 版本 **0.25.0** / `versionCode` **2500**；经 Maven Central `node-runtime` 使用进程内 Node **26.13.0**（small-ICU）、系统 WebView、7 条幂等补丁（`patches/v0.25.0/`）；tag `v0.25.0`；本轮已产出 debug（503,997,233 B）与 release（493,662,567 B）APK，`versionCode` 已由 release 清单断言；**本轮真机验证通过（MIX / Android 8.0.0）：覆盖安装保留数据、版本徽标 + DeepSeek 实时文本对话；图片分析未复测** |
+| 上游基线 | 四版共同消费 `pi` **v1.12.0** + `pi-web` **v0.26.1**（tags `v1.12.0`/`v0.26.1`）；各封装以 `upstream.lock.json` / `runtime.lock.json` 记录锁定 |
+| `pi-desktop` | 版本 **0.26.1**；tag `v0.26.1` → CI **绿**（CI + Release，12 个资产：Windows 安装包 / macOS dmg / Linux x64+arm64 zip+deb+rpm）；每次构建后上游工作树保持 pristine。本轮 Windows 本地 e2e 与打包态探针待重新执行 |
+| `pi-desktop-hos` · **Electron on HarmonyOS 版** | 版本 **0.26.1** / `versionCode` **2601**；tag `v0.26.1` → CI **绿**（`build-payload` + `build-hap`；未签名 HAP **326,841,854 B** 作为 v0.26.1 Release 资产发布）；本轮真机复验待执行 |
+| `pi-desktop-ark` · **HarmonyOS 版** | 版本 **0.26.1** / `versionCode` **2601**；进程内 Node `v24.2.0`、进程内 Next 服务、ArkWeb 前端、宿主桥、权限/选择器/通知；tag `v0.26.1` → CI **绿**（未签名 HAP **141,048,572 B** 作为 v0.26.1 Release 资产发布）；本轮真机复验待执行 |
+| `pi-desktop-android` · **Android 版** | 版本 **0.26.1** / `versionCode` **2601**；经 Maven Central `node-runtime` 使用进程内 Node **26.13.0**（small-ICU）、系统 WebView、6 条幂等补丁（`patches/v0.26.1/`）；tag `v0.26.1` → CI **绿**（release APK **514,814,891 B** 已发布）；**本轮真机验证通过（MIX / Android 8.0.0）：覆盖安装保留数据/工作区，版本徽标 `web v0.26.1 · pi v1.12.0`，DeepSeek V4 Pro 实时文本对话，视觉图片分析（V4.1 Flash，红圆），工具链（bash/node/git + 写/读），会话导出进程内 HTTP 200（#2311），系统 Back 关闭侧栏分层** |
 | 运行时包 | 鸿蒙：`@fellow99/node-bridge` **0.1.0** + `@fellow99/node-runtime` **24.2.0**（ohpm）；安卓：`aosp-node-bridge` **0.2.0** + `io.github.fellow99:node-runtime` **26.13.0**（Maven Central） |
 | 上游改动 | 桌面壳 **1 条** · Electron on HarmonyOS 版 **4 条**已登记 · HarmonyOS 版 **7 条** · Android 版 **7 条**幂等补丁 —— 均不 fork 上游源码 |
 | `pi-desktop-website` | 纯静态双页站点（`index.html` / `index_zh.html`，无框架、零外部请求），经 GitHub Actions 部署到 GitHub Pages |
@@ -173,7 +174,7 @@ git submodule update --init --recursive   # 拉取/刷新全部固定版本的 s
 | 流式对话 / SSE | ✅ | ✅ | ✅ | ✅ |
 | 模型 / Provider / 鉴权 UI | ✅ | ✅ | ✅ | ✅ |
 | 会话持久化与恢复 | ✅ | ✅ | ✅ | ✅ |
-| 会话导出 | ✅ | 🔧 | ⚠️ | 🔧 |
+| 会话导出 | ✅ | ✅ | ⚠️ | 🔧 |
 | 图片附件 / 视觉识图 | ✅ | ✅ | ✅ | ✅ |
 | `read` / `write` / `edit` / `ls` | ✅ | ✅ | ✅ | ✅ |
 | `bash`（顶替 shell） | ✅ | ✅ | ✅ | ✅ |
@@ -191,7 +192,7 @@ git submodule update --init --recursive   # 拉取/刷新全部固定版本的 s
 | 系统托盘 | ✅ | ➖ | ❌ | ❌ |
 | 外链交系统浏览器 | ✅ | ✅ | ✅ | ✅ |
 | 项目信任门禁 | ✅ | ✅ | ✅ | ✅ |
-| 对 pi-web v0.25.0 补丁数 | 1 | 4 | 7 | 7 |
+| 对 pi-web v0.26.1 补丁数 | 1 | 6 | 3 | 6 |
 
 ## 许可
 
