@@ -1,0 +1,45 @@
+# pi-desktop-android Android 14 arm64 测试环境（Redroid 容器）
+#
+# 位置：pi-workspace/tests/android-arm64（父工程 tests 目录）
+# 说明：Android arm64 不使用 docker-android/budtmo 模拟器镜像（amd64-only + x86_64 系统镜像 + 需 /dev/kvm），
+#       改用 Redroid（Android in Docker，基于宿主内核 binderfs/ashmem）运行真 Android 14 arm64 用户态。
+#
+# 宿主前置（仅 native arm64 Linux 宿主；Docker Desktop amd64/QEMU 不可用）：
+#   1) 内核启用 binderfs + ashmem/memfd + IPv6 + DMA-BUF heaps（4KB 页）；常见 RK3588 Android BSP 内核已具备
+#   2) 挂载 binderfs：
+#        sudo mkdir -p /dev/binderfs && sudo mount -t binder binder /dev/binderfs
+#   3) 本机已有镜像（约 1.59 GB）：
+#        docker pull --platform linux/arm64 redroid/redroid:14.0.0_64only-latest
+#      （离线时可从别处 docker save | gzip 传输后 docker load）
+#   4) 宿主已装 adb（用于安装 APK / 冒烟测试）
+#
+# 用法（在本目录）：
+#   docker compose up -d
+#   ANDROID_ADB_PORT=15555 ./smoke.sh /path/to/pi-desktop-android.apk
+#   docker compose down
+
+services:
+  redroid:
+    image: redroid/redroid:14.0.0_64only-latest
+    # amd64 宿主的 QEMU 不能运行 Android arm64（缺少 binder/内核特性），必须是 native arm64 Linux 宿主
+    platform: linux/arm64
+    container_name: pi-desktop-android-arm64
+    # Redroid 需要 privileged 访问 binder/ashmem 等内核设施
+    privileged: true
+    volumes:
+      # 宿主已挂载的 binderfs（见文件头前置 2）
+      - /dev/binderfs:/dev/binderfs
+      # Android /data 持久化卷（compose 项目名 android-arm64 前缀，独立于其他环境）
+      - redroid-data:/data
+    ports:
+      # adb tcp 端口（容器内 5555）；默认只绑宿主回环。
+      # 跨机访问（如从 Windows adb 连接 Linux 测试机）可设 ANDROID_ADB_BIND=0.0.0.0 并限制在可信网络/配合防火墙。
+      - "${ANDROID_ADB_BIND:-127.0.0.1}:${ANDROID_ADB_PORT:-5555}:5555"
+    command:
+      # Redroid 内核命令行参数：分辨率/DPI（默认 720x1280 dpi 320）
+      - androidboot.redroid_width=1080
+      - androidboot.redroid_height=1920
+      - androidboot.redroid_dpi=320
+
+volumes:
+  redroid-data:
