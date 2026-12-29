@@ -45,3 +45,4 @@ docker compose down
 - 实测 Electron 的 `--remote-debugging-address=0.0.0.0` 不生效（CDP 只监听容器 loopback），宿主 `127.0.0.1:9333` 连不上；`probe.sh` 通过 `node:24` 容器 `--network container:<测试容器>` 共享网络命名空间运行探针（已验证 7 PASS / 0 FAIL）。
 - 全新 userData 下 UI 首屏为 Get Started 引导（无 composer），探针 R4 需先进项目页：先用 `?cwd=<工作区路径>` 选择工作区。
 - 测试镜像为最小 GUI 镜像（无 git/node/npm/pnpm 等工具链）；依赖外部二进制的桌面能力在本容器内不可用或未验证。
+- `probe.sh` 在宿主 node < 22（或缺失）时自动回退到 `node:24` 容器内运行（共享测试容器网络命名空间）。

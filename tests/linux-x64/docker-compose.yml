@@ -37,7 +37,7 @@ services:
       - --disable-gpu
       - --disable-dev-shm-usage
       - --remote-debugging-port=9333
-      # 必须绑 0.0.0.0：Docker 端口转发 NAT 到容器 eth0，默认 127.0.0.1 宿主连不上
+      # 尝试绑 0.0.0.0（实测 Electron 43.7.9 仍只监听容器 127.0.0.1；宿主 9333 映射无效，探针走共享网络命名空间）
       - --remote-debugging-address=0.0.0.0
 
 volumes:

@@ -24,17 +24,31 @@ DEBUG_PORT="${DEBUG_PORT:-9333}"
 CONTAINER_NAME="${CONTAINER_NAME:-pi-desktop-linux-x64}"
 NODE_IMAGE="${NODE_IMAGE:-node:24}"
 
+USE_NODE_CONTAINER=0
 case "$(uname -s 2>/dev/null || echo unknown)" in
   MINGW*|MSYS*|CYGWIN*|Windows_NT*)
-    # Windows 宿主：在 Linux node 容器内跑探针（共享测试容器网络，cwd=/tmp 在容器内有效）
-    exec docker run --rm \
-      --network "container:${CONTAINER_NAME}" \
-      -v "${ROOT}/scripts:/scripts:ro" \
-      "${NODE_IMAGE}" \
-      node /scripts/probe-renderer.mjs --debug-port "${DEBUG_PORT}" --cwd /tmp "$@"
+    # Windows 宿主：必须经 Linux node 容器跑探针（--cwd 盘符路径问题）
+    USE_NODE_CONTAINER=1
     ;;
   *)
-    # Linux/macOS：直接宿主 node（需 Node >= 22）
-    exec node "${ROOT}/scripts/probe-renderer.mjs" --debug-port "${DEBUG_PORT}" --cwd /tmp "$@"
+    # Linux/macOS：宿主 node >= 22 可直接跑；版本过低/缺失时回退到 node 容器
+    if ! command -v node >/dev/null 2>&1; then
+      USE_NODE_CONTAINER=1
+    else
+      NODE_MAJOR="$(node -p "process.versions.node.split('.')[0]" 2>/dev/null || echo 0)"
+      [ "${NODE_MAJOR:-0}" -ge 22 ] || USE_NODE_CONTAINER=1
+    fi
     ;;
 esac
+
+if [ "$USE_NODE_CONTAINER" = "1" ]; then
+  # 在 Linux node 容器内跑探针（共享测试容器网络，cwd=/tmp 在容器内有效）
+  exec docker run --rm \
+    --network "container:${CONTAINER_NAME}" \
+    -v "${ROOT}/scripts:/scripts:ro" \
+    "${NODE_IMAGE}" \
+    node /scripts/probe-renderer.mjs --debug-port "${DEBUG_PORT}" --cwd /tmp "$@"
+fi
+
+# 宿主 node >= 22：直接运行
+exec node "${ROOT}/scripts/probe-renderer.mjs" --debug-port "${DEBUG_PORT}" --cwd /tmp "$@"
