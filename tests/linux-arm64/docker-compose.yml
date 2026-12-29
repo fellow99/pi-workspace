@@ -1,0 +1,55 @@
+# pi-desktop Linux arm64 测试环境（测试容器）
+#
+# 位置：pi-workspace/tests/linux-arm64（父工程 tests 目录）
+# 镜像来源：d:\docker-workspace\ubuntu-novnc-cdp\（通用 X11 GUI 测试镜像，glibc，arm64 版）
+# 用法（在本目录）：
+#   docker compose up -d      # 启动测试容器（noVNC 6081 / 宿主 CDP 不在宿主生效，探针经共享网络访问容器内 9333）
+#   docker compose logs -f    # 查看日志
+#   docker compose down       # 停止并移除容器
+#
+# 前置：
+#   1) 本机已有 arm64 镜像 fellow99/ubuntu-novnc-cdp:20261229-arm64
+#      （amd64 宿主通过 Docker Desktop Buildx + QEMU 构建/运行；native arm64 宿主直接使用）
+#   2) 已产出 Linux arm64 打包产物：pi-desktop/out/Pi Desktop-linux-arm64/（npm run make -- --arch=arm64 或 CI arm64 zip 解压）
+#      可用环境变量 PI_DESKTOP_LINUX_ARM64_DIR 覆盖产物目录路径。
+
+services:
+  pi-desktop:
+    image: fellow99/ubuntu-novnc-cdp:20261229-arm64
+    # amd64 宿主机上通过 QEMU 模拟 arm64；native arm64 宿主机无影响
+    platform: linux/arm64
+    container_name: pi-desktop-linux-arm64
+    # Chromium/Electron 需要较大的 /dev/shm（Docker 默认 64MB）
+    shm_size: 1gb
+    environment:
+      # 让 Electron 的 userData 落到挂载卷（/home/tester 持久化，免每次首启重新解压 pi-dist）
+      HOME: /home/tester
+      XDG_CONFIG_HOME: /home/tester/.config
+      # 覆盖宿主 Docker 注入的失效代理（如 arm64 编译机上的旧 proxy 变量），容器内直连外网
+      http_proxy: ""
+      https_proxy: ""
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      NO_PROXY: localhost,127.0.0.1,::1
+      no_proxy: localhost,127.0.0.1,::1
+    ports:
+      # 仅绑宿主回环：noVNC 无密码、CDP 无鉴权，切勿暴露到局域网
+      # 与 linux-x64 错开宿主端口，允许两套测试容器同时运行
+      - "127.0.0.1:6081:6080"   # noVNC 网页（容器内仍是 6080）
+      - "127.0.0.1:9334:9333"   # 占位映射：Electron CDP 实测只监听容器 loopback，宿主映射无效
+    volumes:
+      # 打包产物只读挂载；路径相对本 compose 文件（pi-workspace/tests/linux-arm64 → pi-desktop/out）
+      - "${PI_DESKTOP_LINUX_ARM64_DIR:-../../pi-desktop/out/Pi Desktop-linux-arm64}:/opt/pi-desktop:ro"
+      # userData 持久化卷（compose 项目名 linux-arm64 前缀，与 linux-x64 的卷互不干扰）
+      - pi-desktop-home:/home/tester
+    command:
+      - /opt/pi-desktop/pi-desktop
+      - --no-sandbox
+      - --disable-gpu
+      - --disable-dev-shm-usage
+      - --remote-debugging-port=9333
+      # 尝试绑 0.0.0.0（实测 Electron 43.7.9 仍只监听容器 127.0.0.1；探针走共享网络命名空间）
+      - --remote-debugging-address=0.0.0.0
+
+volumes:
+  pi-desktop-home:
