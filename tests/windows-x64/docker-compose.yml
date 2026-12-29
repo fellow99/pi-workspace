@@ -1,0 +1,51 @@
+# pi-desktop Windows x64 测试环境（dockur/windows Windows 11 VM 容器）
+#
+# 位置：pi-workspace/tests/windows-x64（父工程 tests 目录）
+# 上游镜像：dockurr/windows:latest（注意官方镜像是 dockurr/windows，不是 dockur/windows）
+#
+# 宿主前置（Windows 11 + Docker Desktop(WSL2)）：
+#   1) %USERPROFILE%\.wslconfig 启用 [wsl2] nestedVirtualization=true，然后 wsl --shutdown 重启 WSL/Docker Desktop
+#   2) 在 docker-desktop WSL 发行版中加载 KVM 模块并创建 tun 设备节点（重启 WSL 后需重做）：
+#        wsl -d docker-desktop -e sh -c 'modprobe kvm_amd || modprobe kvm_intel; mkdir -p /dev/net; [ -e /dev/net/tun ] || mknod /dev/net/tun c 10 200; chmod 666 /dev/net/tun'
+#      验证：docker run --rm --device /dev/kvm --device /dev/net/tun alpine:3.20 sh -c 'ls -l /dev/kvm /dev/net/tun'
+#   3) 镜像：docker pull dockurr/windows:latest（约 699 MB；首次启动会下载 Windows 11 ISO 约 7.7 GB 并安装）
+#
+# 共享/自动安装：
+#   - `${PI_DESKTOP_WIN_X64_SHARED_DIR:-../../pi-desktop/.tmp/windows-x64-shared}` 同时挂到 /shared 与 /oem：
+#       * /shared → Windows 桌面 Shared 链接 / Z: 盘
+#       * /oem    → 拷入 C:\OEM，登录阶段自动执行 install.bat（安装 Pi Desktop Setup.exe --silent 并带 CDP 端口启动）
+#   - Windows 默认账号/凭据见 dockur 上游 README（仅本地测试容器使用）；RDP 端口 3389，Web 查看器 8006。
+#   - 首次启动会做完整 Windows 11 自动安装；第二次启动复用 windows-storage 卷。
+
+services:
+  windows:
+    image: dockurr/windows:latest
+    container_name: pi-desktop-windows-x64
+    environment:
+      VERSION: "11"
+      # Windows 11 安装/运行资源（可按宿主内存调整）
+      RAM_SIZE: "8G"
+      CPU_CORES: "6"
+      DISK_SIZE: "64G"
+      # 可选：限制 ISO 下载连接数（默认 4）
+      CONNECTIONS: "8"
+    devices:
+      - /dev/kvm
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    ports:
+      # 仅绑定宿主回环，避免测试环境暴露到局域网
+      - "127.0.0.1:8006:8006"    # Web 查看器（安装过程与桌面）
+      - "127.0.0.1:3389:3389/tcp"
+      - "127.0.0.1:3389:3389/udp"
+      - "127.0.0.1:9333:9333"    # 穿透到 Windows 内 Pi Desktop 的 CDP（若 dockur NAT 转发生效）
+    volumes:
+      - windows-storage:/storage
+      - "${PI_DESKTOP_WIN_X64_SHARED_DIR:-../../pi-desktop/.tmp/windows-x64-shared}:/shared"
+      - "${PI_DESKTOP_WIN_X64_SHARED_DIR:-../../pi-desktop/.tmp/windows-x64-shared}:/oem"
+    stop_grace_period: 2m
+    restart: unless-stopped
+
+volumes:
+  windows-storage:
