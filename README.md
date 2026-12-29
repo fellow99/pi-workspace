@@ -50,8 +50,9 @@ The wrappers only **assemble**: the UI is reused 100% from upstream and no upstr
 `pi-desktop/docs/工程规划.md` §1.1–§1.2, `pi-desktop-hos/docs/工程规划.md` §1.1–§1.2,
 `pi-desktop-ark/docs/000-工程规划.md`). Patch policy is counted **per edition**: the desktop shell ships **1** patch,
 the Electron on HarmonyOS Edition **3** registered patches, and the HarmonyOS Edition applies its `pi-web` patches as
-idempotent, reversible files (`pi-desktop-ark/patches/v0.22.2/`, **7** at v0.22.2), and the Android Edition applies the
-parallel **7** idempotent patches in `pi-desktop-android/patches/v0.22.2/`.
+idempotent, reversible files (`pi-desktop-ark/patches/v0.26.1/`, **6** at v0.26.1), and the Android Edition applies the
+parallel **6** idempotent patches in `pi-desktop-android/patches/v0.26.1/`. (The session-export guard was retired at
+v0.26.1 because upstream pi-web #2311 removed the CLI-spawn export path.)
 
 This repository itself contains no product code — it is the **container** that holds these projects, so every sibling
 directory reference resolves as soon as the workspace is cloned.
@@ -143,7 +144,7 @@ full analysis and design:
 | **pi-web (browser UI)** | Reuses the pi extension system in-process (binding `ctx.mode="tui"` so extension UI works in the browser) and layers exactly **three integration hooks** on top: web cards (`pi-web/v1/tool-card` + `claim-ui`, ADR 0008 — extension-drawn browser UI for tool calls), the session-row context-menu event, and the session-liveness keep-alive registry. No plugin marketplace of its own; plugin management is pi-packages via Settings. | upstream |
 | **Pi Desktop shells** | A **shell-native plugin platform** (spec `014-plugin-platform`, patch `P014-1`): an ordinary npm/git package whose manifest carries a `PiDesktop` marker is taken over by this mechanism. One small pi-web patch (applied at build time, rolled back after) opens **generic slots**: right-panel tabs (`kind:"plugin"`), dynamically registered Settings sections, and a same-origin `/api/platform-plugins/*` + SSE channel. A plugin ships one Node entry (lifecycle, native capabilities, shell-private config) plus an optional self-contained UI module (sandboxed `srcDoc` iframe, theme-aware). Communication stays on the data-plane discipline: same-origin HTTP up, SSE down. | this workspace — installed under `~/.pi-desktop/`, never touching `~/.pi` |
 
-Why a third layer instead of reusing pi extensions: lifecycle (product-level, survives sessions vs. per-session), UI expression (arbitrary panels vs. web cards only), config (shell-private vs. shared agentDir), capability surface (shell/native + background services vs. agent behavior), and a product-level management plane (enable/disable/update/logs) — pi's system answers none of these. The platform patch is registered per upstream tag (currently `v0.22.2`), idempotent, round-trip SHA-256 verified, and reverted after each build so `../pi-web` stays pristine.
+Why a third layer instead of reusing pi extensions: lifecycle (product-level, survives sessions vs. per-session), UI expression (arbitrary panels vs. web cards only), config (shell-private vs. shared agentDir), capability surface (shell/native + background services vs. agent behavior), and a product-level management plane (enable/disable/update/logs) — pi's system answers none of these. The platform patch is registered per upstream tag (currently `v0.26.1`), idempotent, round-trip SHA-256 verified, and reverted after each build so `../pi-web` stays pristine.
 
 Per-shell availability: the Electron shells (`pi-desktop`, `pi-desktop-hos`) additionally support **isolated-process** plugins (Electron `utilityProcess` / `ELECTRON_RUN_AS_NODE` fork) with hard-enforced permission gates; `pi-desktop-ark` and `pi-desktop-android` are in-process only (their embedded Node runtime cannot fork). Isolated plugins get crash isolation and real sandbox boundaries; in-process plugins rely on declaration + audit. The design's open questions (shared host package vs. vendored, marketplace) are tracked in the doc's §7.
 
@@ -179,11 +180,11 @@ To advance the pinned commits, run `git submodule update --remote` and commit th
 
 | Item | Status |
 |---|---|
-| Upstream baseline | `pi` **v1.10.0** + `pi-web` **v0.22.2** (tags `v1.10.0`/`v0.22.2`) consumed by all four editions; pinned commits recorded per wrapper (`upstream.lock.json` / `runtime.lock.json`) |
-| `pi-desktop` | Version **0.22.2**; packaged build on Windows this round with `smoke-desktop` **10 PASS / 0 FAIL** and packaged-state `probe-renderer` **R1–R7 PASS** (BUILD_ID `gunSow2IEFCvZgx_hgU4w`, 235.4 MB payload) and `electron-forge make` producing `Pi Desktop-0.22.2 Setup.exe`; version badge reads `web v0.22.2 · pi v1.10.0`; **install-launch-uninstall, image-analysis chat, packaged e2e and macOS / Linux / Linux arm64 still pending**; tag `v0.22.2` |
-| `pi-desktop-hos` · **Electron on HarmonyOS Edition** | Version **0.22.2** / `versionCode` **2202**; built this round (HAP unsigned — signing skipped per round plan; host-side `smoke-node22` 8 PASS / 0 FAIL, payload archive 192.3 MiB); device re-verification skipped per plan. Tag `v0.22.2` |
-| `pi-desktop-ark` · **HarmonyOS Edition** | Version **0.22.2** / `versionCode` **2202**; in-process Node `v24.2.0`, in-process Next server, ArkWeb front end, host bridge, permission/picker/notification; **built this round** (136,303,028 B signed HAP, payload archive 85.9 MiB / SHA-256 `40be4985af60…`); device re-verification skipped per plan. Tag `v0.22.2` |
-| `pi-desktop-android` · **Android Edition** | Version **0.22.2** / `versionCode` **2202**; in-process Node **26.13.0** (small-ICU) via Maven Central `node-runtime`, system WebView, 7 idempotent patches (`patches/v0.22.2/`); tag `v0.22.2`; debug and release APKs built this round; **overwrite-installed on a real device (`adb install -r`, no uninstall, data retained; `dumpsys` asserts 2202/0.22.2), boot-verified with the `web v0.22.2 · pi v1.10.0` badge and CLI probe; model calls pending device network** |
+| Upstream baseline | `pi` **v1.12.0** + `pi-web` **v0.26.1** (tags `v1.12.0`/`v0.26.1`) consumed by all four editions; pinned commits recorded per wrapper (`upstream.lock.json` / `runtime.lock.json`) |
+| `pi-desktop` | Version **0.26.1**; tag `v0.26.1` → CI **green** (CI + Release, 12 assets: Windows installer / macOS dmg / Linux x64+arm64 zip+deb+rpm); upstream worktree stays pristine after each build. Windows local e2e and packaged-state probes remain to be re-run on a clean test machine this round |
+| `pi-desktop-hos` · **Electron on HarmonyOS Edition** | Version **0.26.1** / `versionCode` **2601**; tag `v0.26.1` → CI **green** (`build-payload` + `build-hap`; unsigned HAP **326,841,854 B** published as a v0.26.1 Release asset); device re-verification this round pending |
+| `pi-desktop-ark` · **HarmonyOS Edition** | Version **0.26.1** / `versionCode` **2601**; in-process Node `v24.2.0`, in-process Next server, ArkWeb front end, host bridge, permission/picker/notification; tag `v0.26.1` → CI **green** (unsigned HAP **141,048,572 B** published as a v0.26.1 Release asset); device re-verification this round pending |
+| `pi-desktop-android` · **Android Edition** | Version **0.26.1** / `versionCode` **2601**; in-process Node **26.13.0** (small-ICU) via Maven Central `node-runtime`, system WebView, 6 idempotent patches (`patches/v0.26.1/`); tag `v0.26.1` → CI **green** (release APK **514,814,891 B** published); **real-device verification passed on MIX (Android 8.0.0): cover-install preserved data/workspace, badge `web v0.26.1 · pi v1.12.0`, live text chat (DeepSeek V4 Pro), vision image analysis (V4.1 Flash, red circle), tool chain (bash/node/git + write/read), session export in-process HTTP 200 (#2311), system Back closes the sidebar layer** |
 | Runtime packages | HarmonyOS: `@fellow99/node-bridge` **0.1.0** + `@fellow99/node-runtime` **24.2.0** (ohpm); Android: `aosp-node-bridge` **0.2.0** + `io.github.fellow99:node-runtime` **26.13.0** (Maven Central) |
 | Upstream changes | **1** patch in the desktop shell · **3** registered patches in the Electron on HarmonyOS Edition · **6** idempotent patches in the HarmonyOS Edition · **6** in the Android Edition — no upstream source is forked |
 | `pi-desktop-website` | Static two-page site (`index.html` / `index_zh.html`, no framework, zero external requests), deployed to GitHub Pages via GitHub Actions |
@@ -204,7 +205,7 @@ A simplified, status-icon view across the four editions. Legend: ✅ implemented
 | Streaming chat / SSE | ✅ | ✅ | ✅ | ✅ |
 | Models / provider / auth UI | ✅ | ✅ | ✅ | ✅ |
 | Session persistence & restore | ✅ | ✅ | ✅ | ✅ |
-| Session export | ✅ | 🔧 | ⚠️ | 🔧 |
+| Session export | ✅ | ✅ | ⚠️ | 🔧 |
 | Image attachments / vision | ✅ | ✅ | ✅ | ✅ |
 | `read` / `write` / `edit` / `ls` | ✅ | ✅ | ✅ | ✅ |
 | `bash` (replacement shell) | ✅ | ✅ | ✅ | ✅ |
@@ -222,7 +223,7 @@ A simplified, status-icon view across the four editions. Legend: ✅ implemented
 | System tray | ✅ | ➖ | ❌ | ❌ |
 | External links → system browser | ✅ | ✅ | ✅ | ✅ |
 | Project trust gate | ✅ | ✅ | ✅ | ✅ |
-| Patch count vs. pi-web v0.22.2 | 1 | 4 | 7 | 7 |
+| Patch count vs. pi-web v0.26.1 | 1 | 6 | 3 | 6 |
 
 ## License
 
