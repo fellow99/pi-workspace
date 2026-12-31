@@ -66,7 +66,7 @@
   勾选后对每个被迁移文件（根 + subagent/side）各追加一条，`parentId` 取当时 leaf entry id。
 - **D9 项目 UI 状态转移**：通过公开 `GET/POST /api/sessions/ui-state` 动作完成（pin-project / rename-project /
   move-project；目标已有设置优先、旧项目为空才转移）；不在插件内直接写 `pi-web-session-state.json` 以避免锁竞争；
-  旧 key 可能留在 `projectOrder` 尾部（pi-web 本身允许「不再显示的项目 key 留在顺序里」）。
+  旧 key 可能仍留在 `projectOrder`（pi-web 的 pin/unpin 会重排它，位置不固定；pi-web 本身允许「不再显示的项目 key 留在顺序里」，不影响新项目显示）。
 - **D10 页面状态**：不修改 AppShell；迁移成功后侧栏会在 2.5s 轮询内刷新，当前打开的会话在用户重新选择或刷新页面后
   以新 cwd 重建 runtime。面板结果区明确提示这一点。
 - **D11 认证**：插件 HTTP 客户端从 `process.env.PI_WEB_PASSWORD` 计算 `Basic pi:<password>` 头；未设置密码（开发/测试）

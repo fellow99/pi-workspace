@@ -49,9 +49,11 @@ plugins/pi-plugin-session-relocate/
 │   ├── relocate-engine.js# preview/execute/catalogue 与 blocker 规则
 │   └── errors.js         # RelocateError(code,status,message,extra)
 ├── test/
+│   ├── helpers.mjs
+│   ├── paths-and-files.test.mjs
 │   ├── relocate-engine.test.mjs
-│   ├── session-file.test.mjs
 │   ├── runtime-bridge.test.mjs
+│   ├── ui-module.test.mjs
 │   └── plugin-host.integration.test.mjs
 └── README.md
 ```
@@ -73,10 +75,12 @@ plugins/pi-plugin-session-relocate/
    `validateCwd` 取 targetProject → 每个 family 收集后代（relation subagent/side 递归）+ 外部引用 →
    计算 newCwd/newPath/blockers/status/defaultSelected。
 2. **execute**：校验入参 → 重新 preview → 校验选中集合/阻塞 → 再查 running（含外部引用）→ 记录源文件快照 →
-   关闭空闲 wrapper（子→根→外部）并失效 manager 缓存 → 全部源文件预读/构建目标内容/目标冲突与幂等预检 →
-   逐个原子写目标并删旧源（写前再校验源内容未变）→ 批量改写引用 → 缓存/路径/允许根更新 →
-   项目搬空时走 UI state API 转移 → 重新读取 moved 行返回。
-3. **原子写**：临时文件 `.<name>.<uuid>.tmp`（`wx`、flush、保留模式/符号链接）→ `rename` → 清理；失败清理临时文件。
+   关闭空闲/关闭中 wrapper（子→根→外部，等待 dispose）并失效 manager 缓存 → 关闭后再查 running/start/live wrapper →
+   全部源文件预读/构建目标内容/目标冲突与幂等预检（兼容半成品目标）→
+   逐个原子写目标并删旧源（写前再校验源内容未变；保留源权限；编码目录碰撞时原地改写 header）→
+   批量改写引用 → 缓存/路径/允许根更新 → 项目搬空时走 UI state API 转移 → 重新读取 moved 行返回。
+3. **原子写**：临时文件 `.<name>.<uuid>.tmp`（`wx`、flush、保留/显式模式、符号链接、`noClobber`）→ `rename` → 清理；失败清理临时文件。
+4. **并发/启动保护**：execute 请求在插件内串行执行；运行态桥识别 `__piStartLocks`、`__piStartRegisteredIds` 合成锁、`__piStartingSessionCwds`、closing wrapper 并等待 dispose。
 
 ### 2.4 进程内桥（兼容基线 v0.26.1）
 
@@ -94,7 +98,7 @@ plugins/pi-plugin-session-relocate/
 1. `GET /api/sessions/ui-state`；
 2. 旧 key 有自定义名且目标无 → `rename-project` 目标=旧名；旧 key 清除 `name:null`；
 3. 旧 key 置顶且目标未置顶 → `pin-project` 目标 `pinned:true`；旧 key `pinned:false`；
-4. 若旧 key 在 `projectOrder` 而目标不在：取旧位置后的最近邻 key（否则前一 key）→ `move-project` 目标 before/after，退化为 `add-projects`；
+4. 若旧 key 在 `projectOrder`：重新读取最新状态，取旧位置后的最近邻 key（否则前一 key）→ `move-project` 目标 before/after，退化为 `add-projects`；旧 key 因公开 API 无删除动作可能保留（pi-web 本身保留不再显示项目的 key）；
 5. 目标已有设置一律保留；任何一步失败记 warning 不影响迁移结果。
 
 ## 3. 约束与合规

@@ -35,6 +35,10 @@
 | TC-U026 | 部分失败 | 写盘阶段某项失败：已完成项保留、返回错误/部分结果状态，可重试 |
 | TC-U027 | 引用文件写失败 | 记 warning，不阻断已迁移会话返回 |
 | TC-U028 | runtime bridge 缺失 | 执行前返回 `runtime-unavailable`，不写盘 |
+| TC-U029 | closing wrapper 等待 | `isAlive()===false` 但仍在 shutdown 的 wrapper 被等待完成后再读/写文件；shutdown 期间追加的 entry 进入迁移后目标 |
+| TC-U030 | 编码目录碰撞原地改写 | 不同 cwd 编码到同一 session 目录时原地原子改写 header cwd 并报告成功（不跳过写盘） |
+| TC-U031 | 关闭后重检 / 并发串行 | 关闭后出现运行态或 start/live wrapper → `plan-changed` 不写盘；并发 execute 串行、只产生一份文件/一条说明 |
+| TC-U032 | 源权限保留 | 迁移到新路径后保留源文件权限（POSIX 断言 0600） |
 
 ## B. 插件宿主集成（`test/plugin-host.integration.test.mjs`）
 
