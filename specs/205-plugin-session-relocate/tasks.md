@@ -31,6 +31,6 @@
 
 - [x] T4-1 单元测试全绿（`npm test` in plugin）
 - [x] T4-2 插件宿主集成测试全绿
-- [ ] T4-3 Code Review（requesting-code-review 派发 → receiving-code-review 处理）
-- [ ] T4-4 Windows x64 环境验证（按构建测试环境文档；凭据仅运行时）
-- [ ] T4-5 提交（Conventional Commits；只暂存本会话文件；子模块 pristine）
+- [x] T4-3 Code Review（requesting-code-review 派发 → receiving-code-review 处理）
+- [x] T4-4 Windows x64 环境验证（按构建测试环境文档；凭据仅运行时）
+- [x] T4-5 提交（Conventional Commits；只暂存本会话文件；子模块 pristine）
