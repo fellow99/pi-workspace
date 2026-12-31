@@ -1,4 +1,6 @@
-# pi-plugin-session-relocate
+# @pi-agent-hub/pi-plugin-session-relocate
+
+> 版本：`0.1.0` · 发布目标：`https://registry.npmjs.org/`
 
 Pi Desktop 插件（plugin-platform contract v1）：**工作目录迁移及会话迁移**。
 把 pi-web 上游 PR #2570 的「原地迁移会话 / 项目工作目录」能力实现为插件，不改 `pi` / `pi-web` / `pi-desktop` 子模块。
@@ -20,7 +22,7 @@ Pi Desktop 插件（plugin-platform contract v1）：**工作目录迁移及会�
 
 | 项 | 上游 PR（pi-web fork） | 本插件 |
 |---|---|---|
-| 入口 | 会话行菜单 / 项目组菜单 | 右侧面板标签页 `pi-plugin-session-relocate`（面板内模式切换） |
+| 入口 | 会话行菜单 / 项目组菜单 | 右侧面板标签页（plugin id：`pi-agent-hub__pi-plugin-session-relocate`，面板内模式切换） |
 | 预演弹窗 | `SessionSidebar` 内置 Dialog | 面板内预演确认区（取消/勾选/全选/说明 checkbox） |
 | 当前会话自动重选 | `AppShell.handleSessionsRelocated` | 侧栏自动刷新；当前打开会话需重新选择或刷新页面（面板结果区提示） |
 | 目录选择 | pi-web `DirectoryPicker` | 文本框 + 原生目录对话框（`host.native.showOpenDialog`） |
@@ -30,22 +32,40 @@ Pi Desktop 插件（plugin-platform contract v1）：**工作目录迁移及会�
 
 Pi Desktop v0.26.1+（已含 `P014-1` 插件平台补丁）。
 
-- 设置/接口：`POST /api/platform-plugins` `{ "action": "install", "source": "<本目录绝对路径>" }`
-- 或通过插件宿主 `host.install("<本目录绝对路径>")`
-- 启用后刷新页面，右面板出现插件标签页。
+- npm 源（发布后）：`POST /api/platform-plugins` `{ "action": "install", "source": "npm:@pi-agent-hub/pi-plugin-session-relocate@0.1.0" }`
+- 本地目录：`POST /api/platform-plugins` `{ "action": "install", "source": "<本目录绝对路径>" }`
+- 或通过插件宿主 `host.install(...)`
+- 启用后刷新页面，右面板出现插件标签页（插件 id：`pi-agent-hub__pi-plugin-session-relocate`）。
 
-manifest（`package.json#PiDesktop`）：
+manifest（`package.json#PiDesktop`，指向构建产物 `dist/`）：
 
 ```json
 {
   "contract": 1,
-  "node": "./index.js",
-  "ui": "./ui.js",
+  "node": "./dist/index.js",
+  "ui": "./dist/ui.js",
   "slots": ["panel"],
   "runtime": "inprocess",
   "permissions": ["piweb.api", "native.dialog", "fs.read", "fs.write"]
 }
 ```
+
+## 编译 / 测试 / 发布
+
+```bash
+npm run build   # scripts/build.mjs -> dist/{index.js,ui.js,src/*.js}（manifest 校验产物存在）
+npm run check   # node --check 全部入口与源码
+npm test        # pretest 自动 build；41 个 node:test 用例
+```
+
+发布到 npm（registry 必须是 `https://registry.npmjs.org/`；账号 `lnaigg` 开启了 2FA，需提供 OTP）：
+
+```bash
+npm config set registry https://registry.npmjs.org/
+npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>
+```
+
+当前状态：`0.1.0` 已通过本地 build/check/test，首次 `npm publish` 因需要 OTP（`EOTP`）尚未完成；待提供 OTP 后执行上述命令并回写发布记录（`specs/205-plugin-session-relocate/release.md`）。
 
 ## 运行基线 / 限制
 
@@ -58,11 +78,6 @@ manifest（`package.json#PiDesktop`）：
 - 项目 UI 状态经公开 API 转移：旧 projectKey 可能仍留在 `projectOrder`（pi-web 的 pin/unpin 会重排它，位置不固定；pi-web 对不再显示的项目 key 本来就保留），不影响新项目显示。
 - 凭据：仅从进程环境 `PI_WEB_PASSWORD` 计算请求 Basic 头；不落盘、不写日志、不在 UI 展示。
 
-## 测试
+## 测试说明
 
-```bash
-npm run check   # node --check 所有入口
-npm test        # 41 个 node:test 用例（纯逻辑 + JSONL/原子写 + 预演/执行/blocker/family/引用/UI state/运行时桥 + 宿主集成 + UI 模块）
-```
-
-测试使用临时目录与随机端口/随机测试口令，不触碰真实用户配置与凭据。
+41 个 node:test 用例覆盖纯逻辑、JSONL/原子写、预演/执行/blocker/family/引用/UI state/运行时桥、真实插件宿主集成与 UI 模块；测试使用临时目录与随机端口/随机测试口令，不触碰真实用户配置与凭据。

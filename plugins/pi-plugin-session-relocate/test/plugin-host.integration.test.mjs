@@ -139,7 +139,7 @@ test("plugin host installs the plugin, validates manifest and routes invoke/UI",
   try {
     await host.start();
     const installed = await host.install(pluginRoot);
-    assert.equal(installed.id, "pi-plugin-session-relocate");
+    assert.equal(installed.id, "pi-agent-hub__pi-plugin-session-relocate");
     const views = await host.list();
     const view = views.find((item) => item.id === installed.id);
     assert.ok(view);
