@@ -11,6 +11,7 @@ import {
 import {
   buildRelocatedContent,
   isRelocatedContentCompatible,
+  relocatedContentHasNote,
   rewriteReferencesInContent,
   writeSessionFileAtomicSync,
 } from "./session-file.js";
@@ -485,14 +486,19 @@ export function createRelocateEngine(options) {
       const samePathKey = sessionPathKey(member.newPath) === sessionPathKey(member.oldPath);
       let alreadyMoved = false;
       let inPlace = false;
+      let replaceTarget = false;
       if (existsSync(member.newPath)) {
         if (samePathKey) {
           if (targetContent === sourceContent) alreadyMoved = true;
           else inPlace = true;
         } else {
           const existing = readFileSync(member.newPath, "utf8");
-          if (existing === targetContent || isRelocatedContentCompatible(existing, sourceContent, oldCwdInHeader, member.newCwd)) {
+          if (existing === targetContent) {
             alreadyMoved = true;
+          } else if (isRelocatedContentCompatible(existing, sourceContent, oldCwdInHeader, member.newCwd)) {
+            // 半成品目标：若与本次 includeNote 要求一致则直接完成；否则按本次要求重写目标后再删旧源。
+            if (relocatedContentHasNote(existing) === includeNote) alreadyMoved = true;
+            else replaceTarget = true;
           } else {
             throw new RelocateError("plan-changed", 409, "A session file already exists at the target", { plan });
           }
@@ -519,6 +525,7 @@ export function createRelocateEngine(options) {
         sourceMode,
         alreadyMoved,
         inPlace,
+        replaceTarget,
       });
     }
 
@@ -542,6 +549,8 @@ export function createRelocateEngine(options) {
         mkdirSync(dirname(move.newPath), { recursive: true });
         const pathMode = typeof move.sourceMode === "number" ? { mode: move.sourceMode } : {};
         if (move.inPlace) {
+          writeSessionFileAtomicSync(move.newPath, move.targetContent, pathMode);
+        } else if (move.replaceTarget) {
           writeSessionFileAtomicSync(move.newPath, move.targetContent, pathMode);
         } else if (!move.alreadyMoved) {
           if (existsSync(move.newPath)) {

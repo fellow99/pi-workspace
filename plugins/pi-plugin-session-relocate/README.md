@@ -62,7 +62,7 @@ manifest（`package.json#PiDesktop`）：
 
 ```bash
 npm run check   # node --check 所有入口
-npm test        # 39 个 node:test 用例（纯逻辑 + JSONL/原子写 + 预演/执行/blocker/family/引用/UI state/运行时桥 + 宿主集成 + UI 模块）
+npm test        # 41 个 node:test 用例（纯逻辑 + JSONL/原子写 + 预演/执行/blocker/family/引用/UI state/运行时桥 + 宿主集成 + UI 模块）
 ```
 
 测试使用临时目录与随机端口/随机测试口令，不触碰真实用户配置与凭据。

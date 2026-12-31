@@ -463,6 +463,42 @@ test("idempotent retry completes a half-finished move instead of reporting targe
   assert.equal(readFileSync(targetPath, "utf8"), halfFinished, "existing target is kept as-is");
 });
 
+test("idempotent retry rewrites a half-finished target to match the requested includeNote state", async () => {
+  const f = createFixture();
+  const s = f.addSession("s1", { cwd: f.oldRoot });
+  const targetPath = join(sessionDirForCwd(f.targetRoot, f.agentDir), basename(s.path));
+  mkdirSync(join(targetPath, ".."), { recursive: true });
+  const source = readFileSync(s.path, "utf8");
+  const { buildRelocatedContent, relocatedContentHasNote } = await import("../src/session-file.js");
+  writeFileSync(targetPath, buildRelocatedContent(source, f.oldRoot, f.targetRoot, false), "utf8");
+  assert.equal(relocatedContentHasNote(readFileSync(targetPath, "utf8")), false);
+
+  await f.engine.executeRelocation({
+    selector: { kind: "session", id: "s1" },
+    cwd: f.targetRoot,
+    rootSessionIds: ["s1"],
+    includeNote: true,
+  });
+  assert.equal(existsSync(s.path), false);
+  assert.equal(relocatedContentHasNote(readFileSync(targetPath, "utf8")), true);
+
+  // 反向：带说明的半成品 + includeNote=false -> 重写为无说明。
+  const f2 = createFixture();
+  const s2 = f2.addSession("s2", { cwd: f2.oldRoot });
+  const target2 = join(sessionDirForCwd(f2.targetRoot, f2.agentDir), basename(s2.path));
+  mkdirSync(join(target2, ".."), { recursive: true });
+  const source2 = readFileSync(s2.path, "utf8");
+  writeFileSync(target2, buildRelocatedContent(source2, f2.oldRoot, f2.targetRoot, true, { now: () => "t", uuid: () => "n" }), "utf8");
+  await f2.engine.executeRelocation({
+    selector: { kind: "session", id: "s2" },
+    cwd: f2.targetRoot,
+    rootSessionIds: ["s2"],
+    includeNote: false,
+  });
+  assert.equal(existsSync(s2.path), false);
+  assert.equal(relocatedContentHasNote(readFileSync(target2, "utf8")), false);
+});
+
 test("different cwds with the same encoded session dir rewrite the header in place", async () => {
   const f = createFixture();
   const oldCwd = join(f.root, "a", "b");
@@ -642,6 +678,32 @@ test("transferProjectUiState transfers pin/name/order through the public ui-stat
   await transferProjectUiState(client2, { fromKey: encodeURIComponent("/old"), fromRoot: "/old", toKey: encodeURIComponent("/new"), toRoot: "/new" });
   assert.equal(targetOwned.projectNames[encodeURIComponent("/new")], "New");
   assert.equal(targetOwned.projects[encodeURIComponent("/new")].pinnedAt, 5);
+});
+
+test("transferProjectUiState preserves an existing target project's order position", async () => {
+  const oldKey = encodeURIComponent("/old");
+  const newKey = encodeURIComponent("/new");
+  const otherKey = encodeURIComponent("/other");
+  const state = {
+    version: 1,
+    revision: 0,
+    sessions: {},
+    projects: { [oldKey]: { pinnedAt: 10, root: "/old" } },
+    projectOrder: [newKey, otherKey, oldKey],
+  };
+  const requests = [];
+  const client = {
+    async getUiState() { return structuredClone(state); },
+    async updateUiState(request) {
+      requests.push(request);
+      if (request.action === "pin-project" && request.pinned) state.projects[request.projectKey] = { pinnedAt: 20, root: request.root };
+      if (request.action === "pin-project" && !request.pinned) delete state.projects[request.projectKey];
+      return structuredClone(state);
+    },
+  };
+  await transferProjectUiState(client, { fromKey: oldKey, fromRoot: "/old", toKey: newKey, toRoot: "/new" });
+  assert.equal(requests.some((request) => request.action === "move-project"), false);
+  assert.deepEqual(state.projectOrder, [newKey, otherKey, oldKey]);
 });
 
 test("piweb client adds Basic auth only when PI_WEB_PASSWORD is configured", async () => {

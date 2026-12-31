@@ -39,6 +39,8 @@
 | TC-U030 | 编码目录碰撞原地改写 | 不同 cwd 编码到同一 session 目录时原地原子改写 header cwd 并报告成功（不跳过写盘） |
 | TC-U031 | 关闭后重检 / 并发串行 | 关闭后出现运行态或 start/live wrapper → `plan-changed` 不写盘；并发 execute 串行、只产生一份文件/一条说明 |
 | TC-U032 | 源权限保留 | 迁移到新路径后保留源文件权限（POSIX 断言 0600） |
+| TC-U033 | 半成品重试按 includeNote 修正 | 无说明半成品 + includeNote=true 重试会补写说明；带说明半成品 + includeNote=false 会重写为无说明 |
+| TC-U034 | 目标项目顺序保留 | 目标项目已在 projectOrder 时，UI state 转移不移动其原有位置 |
 
 ## B. 插件宿主集成（`test/plugin-host.integration.test.mjs`）
 

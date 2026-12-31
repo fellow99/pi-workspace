@@ -131,7 +131,7 @@ export async function transferProjectUiState(client, transfer) {
     await apply({ action: "pin-project", projectKey: fromKey, root: fromRoot, pinned: false });
   }
 
-  if (order.includes(fromKey)) {
+  if (order.includes(fromKey) && !order.includes(toKey)) {
     const index = order.indexOf(fromKey);
     const nextKey = order.slice(index + 1).find((key) => key !== fromKey && key !== toKey);
     const previousKey = order.slice(0, index).reverse().find((key) => key !== fromKey && key !== toKey);

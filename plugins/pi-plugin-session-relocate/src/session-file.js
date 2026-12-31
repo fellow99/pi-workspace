@@ -79,6 +79,22 @@ export function buildRelocatedContent(original, oldCwd, newCwd, includeNote, opt
   return lines.join("\n") + (hadTrailingNewline || includeNote ? "\n" : "");
 }
 
+/** 判断内容末尾是否带有一条本插件的隐藏迁移说明。 */
+export function relocatedContentHasNote(content) {
+  try {
+    const { lines } = splitLines(content);
+    if (lines.length < 2) return false;
+    const last = JSON.parse(lines[lines.length - 1].replace(/\r$/, ""));
+    return last !== null
+      && typeof last === "object"
+      && last.type === "custom_message"
+      && last.customType === RELOCATE_NOTE_TYPE
+      && last.display === false;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * 判断已存在的目标文件是否是“上次执行写到一半留下的半成品”：
  * 内容等于仅改 header cwd 的结果，或在其后带有一条本插件的隐藏迁移说明。
