@@ -1,0 +1,24 @@
+{
+  "name": "pi-plugin-session-relocate",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pi Desktop 插件：工作目录迁移及会话迁移（原地迁移会话 JSONL + 可选隐藏说明 + 项目批量迁移）",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "PiDesktop": {
+    "contract": 1,
+    "node": "./index.js",
+    "ui": "./ui.js",
+    "slots": ["panel"],
+    "runtime": "inprocess",
+    "permissions": ["piweb.api", "native.dialog", "fs.read", "fs.write"],
+    "description": "会话与项目工作目录原地迁移（保留 session id 与历史）"
+  },
+  "scripts": {
+    "test": "node --test test/paths-and-files.test.mjs test/relocate-engine.test.mjs test/runtime-bridge.test.mjs test/ui-module.test.mjs test/plugin-host.integration.test.mjs",
+    "check": "node --check index.js && node --check ui.js && node --check src/paths.js && node --check src/session-file.js && node --check src/runtime-bridge.js && node --check src/piweb-client.js && node --check src/relocate-engine.js"
+  }
+}
