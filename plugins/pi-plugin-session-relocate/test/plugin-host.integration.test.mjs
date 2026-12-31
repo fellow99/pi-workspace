@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import test from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { sessionDirForCwd } from "../src/paths.js";
 import { tempDir } from "./helpers.mjs";
 
@@ -203,6 +203,5 @@ test("plugin host installs the plugin, validates manifest and routes invoke/UI",
     else process.env.PI_CODING_AGENT_DIR = previousAgentDir;
     if (previousConfigRoot === undefined) delete process.env.PI_DESKTOP_CONFIG_ROOT;
     else process.env.PI_DESKTOP_CONFIG_ROOT = previousConfigRoot;
-    void pathToFileURL;
   }
 });

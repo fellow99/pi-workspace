@@ -10,6 +10,7 @@ import {
 } from "./paths.js";
 import {
   buildRelocatedContent,
+  isRelocatedContentCompatible,
   rewriteReferencesInContent,
   writeSessionFileAtomicSync,
 } from "./session-file.js";
@@ -135,6 +136,17 @@ export function createRelocateEngine(options) {
     return join(sessionDirForCwd(newCwd, agentDir), basename(oldPath));
   }
 
+  async function resolveTargetProject(cwd) {
+    try {
+      return await validateCwd(cwd);
+    } catch (error) {
+      if (error && typeof error === "object" && (error.status === 400 || error.status === 404)) {
+        throw new RelocateError("cwd-invalid", 400, errorMessage(error));
+      }
+      throw error;
+    }
+  }
+
   function externalReferencesFor(familyIds, catalogue) {
     const refs = [];
     for (const session of catalogue.sessions) {
@@ -177,7 +189,7 @@ export function createRelocateEngine(options) {
       const oldPath = session ? sessionFilePath(session) : null;
       const blockers = [];
       const unsaved = Boolean(!session || session.transient || !oldPath);
-      const running = isRunningOrStarting(id, catalogue);
+      const running = isRunningOrStarting(id, catalogue) || Boolean(runtime.isCwdStarting?.(oldCwd));
       if (unsaved) blockers.push("unsaved");
       else if (!existsSync(oldPath)) blockers.push("source-missing");
       if (running) blockers.push("running");
@@ -188,8 +200,31 @@ export function createRelocateEngine(options) {
       let newPath = null;
       if (newCwd && oldPath) {
         newPath = noop ? oldPath : targetSessionPath(newCwd, oldPath, agentDir);
-        if (!noop && existsSync(newPath) && sessionPathKey(newPath) !== sessionPathKey(oldPath)) {
-          blockers.push("target-conflict");
+        if (
+          !noop
+          && !unsaved
+          && existsSync(oldPath)
+          && existsSync(newPath)
+          && sessionPathKey(newPath) !== sessionPathKey(oldPath)
+        ) {
+          // 目标已存在：若是上次写到一半的半成品（内容仅改 header cwd，或带本插件隐藏说明），
+          // 允许重试幂等完成；否则才是 target-conflict。
+          let compatible = false;
+          try {
+            const sourceContent = readFileSync(oldPath, "utf8");
+            const existingContent = readFileSync(newPath, "utf8");
+            let oldCwdInHeader = oldCwd;
+            try {
+              const header = JSON.parse(sourceContent.split("\n")[0].replace(/\r$/, ""));
+              if (header && typeof header.cwd === "string" && header.cwd) oldCwdInHeader = header.cwd;
+            } catch {
+              oldCwdInHeader = oldCwd;
+            }
+            compatible = isRelocatedContentCompatible(existingContent, sourceContent, oldCwdInHeader, newCwd);
+          } catch {
+            compatible = false;
+          }
+          if (!compatible) blockers.push("target-conflict");
         }
       }
       const unique = uniqueBlockers(blockers);
@@ -266,7 +301,7 @@ export function createRelocateEngine(options) {
       }
     }
 
-    const targetProject = await validateCwd(targetCwd);
+    const targetProject = await resolveTargetProject(targetCwd);
     const agentDir = runtime.agentDir(catalogue.sessions);
     const families = roots.map((root) => familyPlan(root, selector, { sourceRoot, targetCwd }, catalogue, agentDir));
     return {
@@ -322,7 +357,7 @@ export function createRelocateEngine(options) {
     };
   }
 
-  async function executeRelocation(input) {
+  async function executeRelocationUnlocked(input) {
     const selector = validateSelector(input.selector);
     const targetCwd = normalizeTargetCwd(input.cwd);
     if (!Array.isArray(input.rootSessionIds) || input.rootSessionIds.some((id) => typeof id !== "string" || !id.trim())) {
@@ -408,6 +443,16 @@ export function createRelocateEngine(options) {
       }
     }
 
+    const afterShutdown = await collectCatalogue();
+    if (touchIds.some((id) => isRunningOrStarting(id, afterShutdown) || Boolean(runtime.hasLiveWrapper?.(id)))) {
+      plan = await previewRelocation(selector, targetCwd);
+      throw new RelocateError("plan-changed", 409, "A session started running; review the list and try again", { plan });
+    }
+    if (actualMembers.some((member) => runtime.isCwdStarting?.(member.oldCwd))) {
+      plan = await previewRelocation(selector, targetCwd);
+      throw new RelocateError("plan-changed", 409, "A session is starting in the source folder; review the list and try again", { plan });
+    }
+
     const prepared = [];
     const plannedNewPaths = new Set();
     for (const member of actualMembers) {
@@ -429,21 +474,28 @@ export function createRelocateEngine(options) {
       if (!sourceHeader || sourceHeader.type !== "session" || sourceHeader.id !== member.sessionId) {
         throw new RelocateError("plan-changed", 409, "A session file changed; review the list and try again", { plan });
       }
+      const oldCwdInHeader = sourceHeader.cwd || member.oldCwd;
       const targetContent = buildRelocatedContent(
         sourceContent,
-        sourceHeader.cwd || member.oldCwd,
+        oldCwdInHeader,
         member.newCwd,
         includeNote,
         { now, uuid },
       );
+      const samePathKey = sessionPathKey(member.newPath) === sessionPathKey(member.oldPath);
       let alreadyMoved = false;
+      let inPlace = false;
       if (existsSync(member.newPath)) {
-        if (sessionPathKey(member.newPath) === sessionPathKey(member.oldPath)) {
-          alreadyMoved = true;
+        if (samePathKey) {
+          if (targetContent === sourceContent) alreadyMoved = true;
+          else inPlace = true;
         } else {
           const existing = readFileSync(member.newPath, "utf8");
-          if (existing === targetContent) alreadyMoved = true;
-          else throw new RelocateError("plan-changed", 409, "A session file already exists at the target", { plan });
+          if (existing === targetContent || isRelocatedContentCompatible(existing, sourceContent, oldCwdInHeader, member.newCwd)) {
+            alreadyMoved = true;
+          } else {
+            throw new RelocateError("plan-changed", 409, "A session file already exists at the target", { plan });
+          }
         }
       }
       const key = sessionPathKey(member.newPath);
@@ -451,6 +503,12 @@ export function createRelocateEngine(options) {
         throw new RelocateError("plan-changed", 409, "Two sessions resolve to the same target file", { plan });
       }
       plannedNewPaths.add(key);
+      let sourceMode;
+      try {
+        sourceMode = statSync(member.oldPath).mode & 0o777;
+      } catch {
+        sourceMode = undefined;
+      }
       prepared.push({
         member,
         oldPath: member.oldPath,
@@ -458,7 +516,9 @@ export function createRelocateEngine(options) {
         newCwd: member.newCwd,
         sourceContent,
         targetContent,
+        sourceMode,
         alreadyMoved,
+        inPlace,
       });
     }
 
@@ -468,6 +528,9 @@ export function createRelocateEngine(options) {
     let writeFailure = null;
     for (const move of prepared) {
       try {
+        if (runtime.isRunningOrStarting(move.member.sessionId) || Boolean(runtime.hasLiveWrapper?.(move.member.sessionId))) {
+          throw new RelocateError("plan-changed", 409, "A session started running while moving", { plan });
+        }
         if (!existsSync(move.oldPath)) {
           plan = await previewRelocation(selector, targetCwd);
           throw new RelocateError("plan-changed", 409, "A session file disappeared while moving", { plan });
@@ -477,8 +540,16 @@ export function createRelocateEngine(options) {
           throw new RelocateError("conflict", 409, "A session file changed while moving");
         }
         mkdirSync(dirname(move.newPath), { recursive: true });
-        if (!move.alreadyMoved) writeSessionFileAtomicSync(move.newPath, move.targetContent);
-        if (sessionPathKey(move.oldPath) !== sessionPathKey(move.newPath)) unlinkSync(move.oldPath);
+        const pathMode = typeof move.sourceMode === "number" ? { mode: move.sourceMode } : {};
+        if (move.inPlace) {
+          writeSessionFileAtomicSync(move.newPath, move.targetContent, pathMode);
+        } else if (!move.alreadyMoved) {
+          if (existsSync(move.newPath)) {
+            throw new RelocateError("plan-changed", 409, "A session file appeared at the target while moving", { plan });
+          }
+          writeSessionFileAtomicSync(move.newPath, move.targetContent, { ...pathMode, noClobber: true });
+        }
+        if (!move.inPlace && sessionPathKey(move.oldPath) !== sessionPathKey(move.newPath)) unlinkSync(move.oldPath);
         movedById.set(move.member.sessionId, move.newPath);
         oldPathToNewPath.set(sessionPathKey(move.oldPath), move.newPath);
         runtime.updateSessionPath(move.member.sessionId, move.oldPath, move.newPath);
@@ -572,6 +643,16 @@ export function createRelocateEngine(options) {
       );
     }
     return result;
+  }
+
+  let executeChain = Promise.resolve();
+  function executeRelocation(input) {
+    const run = executeChain.then(
+      () => executeRelocationUnlocked(input),
+      () => executeRelocationUnlocked(input),
+    );
+    executeChain = run.catch(() => undefined);
+    return run;
   }
 
   return { previewRelocation, executeRelocation, listCatalogueForUi, collectCatalogue };

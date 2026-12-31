@@ -75,6 +75,39 @@ test("runtime bridge updates path caches and invalidates workspace caches", () =
   assert.equal(scope.__piProjectCacheGeneration, 4);
 });
 
+test("runtime bridge awaits a closing wrapper instead of skipping it", async () => {
+  let finished = false;
+  const wrapper = {
+    sessionFile: "/agent/sessions/--old--/a_s1.jsonl",
+    isAlive: () => false,
+    isRunning: () => false,
+    shutdown: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      finished = true;
+    },
+    waitUntilDisposed: async () => true,
+  };
+  const scope = { __piSessions: new Map([["s1", wrapper]]) };
+  const bridge = createRuntimeBridge({ scope });
+  await bridge.closeWrapper("s1");
+  assert.equal(finished, true);
+});
+
+test("runtime bridge detects synthetic start ids, starting cwds and live wrappers", () => {
+  const scope = {
+    __piStartLocks: new Map([["__recreate__s1", Promise.resolve()]]),
+    __piStartRegisteredIds: new Map([["__recreate__s1", "s1"]]),
+    __piStartingSessionCwds: new Map([[resolve("/tmp/project"), 1]]),
+    __piSessions: new Map([["live", { isAlive: () => true }]]),
+  };
+  const bridge = createRuntimeBridge({ scope });
+  assert.equal(bridge.isRunningOrStarting("s1"), true);
+  assert.equal(bridge.isCwdStarting("/tmp/project"), true);
+  assert.equal(bridge.isCwdStarting("/tmp/other"), false);
+  assert.equal(bridge.hasLiveWrapper("live"), true);
+  assert.equal(bridge.hasLiveWrapper("none"), false);
+});
+
 test("runtime bridge reports unavailable when no pi-web globals exist", () => {
   const bridge = createRuntimeBridge({ scope: {}, env: {} });
   assert.equal(bridge.available(), false);

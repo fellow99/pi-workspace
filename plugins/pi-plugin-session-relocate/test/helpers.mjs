@@ -57,6 +57,7 @@ export function sampleSession(id, cwd, overrides = {}) {
 export function createFakeRuntime(agentDir, options = {}) {
   const wrappers = options.wrappers ?? new Map();
   const startLocks = options.startLocks ?? new Set();
+  const startCwds = options.startCwds ?? new Set();
   const closed = [];
   const cacheInvalidations = [];
   const pathUpdates = [];
@@ -66,13 +67,19 @@ export function createFakeRuntime(agentDir, options = {}) {
     agentDir: () => agentDir,
     getWrapper: (id) => wrappers.get(id) ?? null,
     isRunningOrStarting: (id) => Boolean(wrappers.get(id)?.isRunning?.()) || startLocks.has(id),
+    isCwdStarting: (cwd) => startCwds.has(cwd),
+    hasLiveWrapper: (id) => wrappers.has(id),
     closeWrapper: async (id) => {
       const wrapper = wrappers.get(id);
       if (!wrapper) return null;
-      if (wrapper.isAlive && !wrapper.isAlive()) return null;
       if (wrapper.isRunning && wrapper.isRunning()) throw new Error(`session wrapper ${id} is still running`);
+      if (typeof wrapper.shutdown === "function") await wrapper.shutdown();
+      if (typeof wrapper.waitUntilDisposed === "function") {
+        const disposed = await wrapper.waitUntilDisposed(15000);
+        if (!disposed) throw new Error(`session wrapper ${id} did not dispose`);
+      }
       closed.push(id);
-      await wrapper.shutdown?.();
+      wrappers.delete(id);
       return wrapper.sessionFile ?? null;
     },
     invalidateManagerCache: (path) => cacheInvalidations.push(path ?? "*"),

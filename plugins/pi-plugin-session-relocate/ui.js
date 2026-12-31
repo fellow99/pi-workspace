@@ -40,6 +40,12 @@ const MESSAGES = {
     targetRequired: "Choose a target folder first.",
     previewError: "Preview failed",
     moveError: "Migration failed",
+    unsavedMark: " [unsaved]",
+    unknownProject: "(unknown project)",
+    externalRef: "Referencing sessions",
+    externalRefRunning: "running",
+    externalRefUpdate: "parent reference will be updated",
+    failedItems: "Failed sessions",
     planChanged: "The sessions changed; review the refreshed list and try again.",
     blockers: {
       running: "running",
@@ -104,6 +110,12 @@ const MESSAGES = {
     targetRequired: "请先选择目标目录。",
     previewError: "预演失败",
     moveError: "迁移失败",
+    unsavedMark: " [未保存]",
+    unknownProject: "（未知项目）",
+    externalRef: "引用它的会话",
+    externalRefRunning: "运行中",
+    externalRefUpdate: "将同步更新父引用",
+    failedItems: "失败项",
     planChanged: "会话状态已变化，请查看刷新后的清单后重试。",
     blockers: {
       running: "运行中",
@@ -168,6 +180,12 @@ const MESSAGES = {
     targetRequired: "請先選取目標目錄。",
     previewError: "預演失敗",
     moveError: "遷移失敗",
+    unsavedMark: " [未儲存]",
+    unknownProject: "（未知專案）",
+    externalRef: "參照它的工作階段",
+    externalRefRunning: "執行中",
+    externalRefUpdate: "將同步更新父參照",
+    failedItems: "失敗項目",
     planChanged: "工作階段狀態已變化，請查看重新整理後的清單後重試。",
     blockers: {
       running: "執行中",
@@ -232,6 +250,12 @@ const MESSAGES = {
     targetRequired: "먼저 대상 폴더를 선택하세요.",
     previewError: "미리보기 실패",
     moveError: "이동 실패",
+    unsavedMark: " [미저장]",
+    unknownProject: "(알 수 없는 프로젝트)",
+    externalRef: "참조하는 세션",
+    externalRefRunning: "실행 중",
+    externalRefUpdate: "상위 참조 업데이트 예정",
+    failedItems: "실패 항목",
     planChanged: "세션 상태가 변경되었습니다. 새 목록을 확인한 뒤 다시 시도하세요.",
     blockers: {
       running: "실행 중",
@@ -277,6 +301,7 @@ function el(tag, options, children) {
   const node = document.createElement(tag);
   const opts = options || {};
   if (opts.className) node.className = opts.className;
+  if (opts.role) node.setAttribute("role", String(opts.role));
   if (opts.text !== undefined) node.textContent = String(opts.text);
   if (opts.type) node.type = opts.type;
   if (opts.title !== undefined) node.title = opts.title;
@@ -357,6 +382,7 @@ export default function mount(element, ctx) {
     includeNote: false,
     result: null,
     actionError: null,
+    failed: [],
   };
 
   const root = el("div", {
@@ -389,6 +415,7 @@ export default function mount(element, ctx) {
     on: {
       input: () => {
         state.targetPath = targetInput.value;
+        invalidatePreview();
         updateControls();
       },
     },
@@ -418,6 +445,17 @@ export default function mount(element, ctx) {
     return (blockers || []).map((blocker) => t(`blockers.${blocker}`) || blocker).join(" · ");
   }
 
+  function invalidatePreview() {
+    if (!state.plan && !state.previewError) return;
+    state.plan = null;
+    state.previewError = null;
+    state.previewSelector = null;
+    state.previewTarget = null;
+    state.selectedRootIds = new Set();
+    state.includeNote = false;
+    renderPreview();
+  }
+
   function rootSessions() {
     return state.sessions.filter((session) => !hiddenRelation(session.relation));
   }
@@ -425,7 +463,7 @@ export default function mount(element, ctx) {
   function projectList() {
     const byKey = new Map();
     for (const session of rootSessions()) {
-      const key = session.projectKey || session.projectRoot || session.cwd || "(unknown)";
+      const key = session.projectKey || session.projectRoot || session.cwd || t("unknownProject");
       const root = session.projectRoot || session.cwd || key;
       const entry = byKey.get(key) || { key, root, sessions: [] };
       entry.sessions.push(session);
@@ -515,6 +553,7 @@ export default function mount(element, ctx) {
             state.selectedProjectKey = projectSelect.value;
             state.selectedSessionId = "";
             ensureSelection();
+            invalidatePreview();
             renderSource();
             updateControls();
           },
@@ -545,13 +584,14 @@ export default function mount(element, ctx) {
           on: {
             change: () => {
               state.selectedSessionId = sessionSelect.value;
+              invalidatePreview();
               updateControls();
             },
           },
         },
         sessions.map((session) => {
           const running = state.runningSessionIds.has(session.id) ? " ●" : "";
-          const unsaved = session.transient ? " [unsaved]" : "";
+          const unsaved = session.transient ? t("unsavedMark") : "";
           const option = el("option", {
             text: `${sessionTitle(session)}${running}${unsaved}`,
             attrs: { value: session.id, title: session.cwd },
@@ -594,6 +634,10 @@ export default function mount(element, ctx) {
     if (family.status === "ready") return "";
     if (family.status === "noop") return t("blockers.same-cwd");
     return localizedBlockers(family.blockers);
+  }
+
+  function refHasRunning(family) {
+    return Array.isArray(family.externalReferences) && family.externalReferences.some((ref) => ref.running);
   }
 
   function renderPreview() {
@@ -720,6 +764,12 @@ export default function mount(element, ctx) {
         family.members.length > 1
           ? el("span", { text: t("membersCount", { count: family.members.length - 1 }), style: { fontSize: "10px", color: "var(--text-dim, #888)" } })
           : null,
+        Array.isArray(family.externalReferences) && family.externalReferences.length > 0
+          ? el("span", {
+              text: `${t("externalRef")}: ${family.externalReferences.map((ref) => `${ref.title || ref.sessionId} (${ref.running ? t("externalRefRunning") : t("externalRefUpdate")})`).join(", ")}`,
+              style: { fontSize: "10px", color: refHasRunning(family) ? "var(--danger, #e06c75)" : "var(--text-dim, #888)", overflowWrap: "anywhere" },
+            })
+          : null,
       ]);
       row.append(checkbox, text);
       list.append(row);
@@ -801,6 +851,14 @@ export default function mount(element, ctx) {
       style: { fontSize: "12px", fontWeight: "650", color: partial ? "var(--danger, #e06c75)" : "var(--success, #4caf50)" },
     }));
     card.append(el("div", { text: t("movedCount", { count: result.moved?.length ?? 0 }), style: { fontSize: "12px" } }));
+    if (Array.isArray(state.failed) && state.failed.length > 0) {
+      card.append(el("div", { text: t("failedItems"), style: { fontSize: "11px", fontWeight: "600", color: "var(--danger, #e06c75)" } }));
+      const failures = el("ul", { style: { margin: 0, paddingLeft: "18px", fontSize: "11px", color: "var(--text-muted, #999)" } });
+      for (const item of state.failed) {
+        failures.append(el("li", { text: `${item.sessionId}: ${item.error}` }));
+      }
+      card.append(failures);
+    }
     if (Array.isArray(result.warnings) && result.warnings.length > 0) {
       card.append(el("div", { text: t("warnings"), style: { fontSize: "11px", fontWeight: "600", color: "var(--warning, #e5c07b)" } }));
       const warnings = el("ul", { style: { margin: 0, paddingLeft: "18px", fontSize: "11px", color: "var(--text-muted, #999)" } });
@@ -882,6 +940,7 @@ export default function mount(element, ctx) {
     }
     state.actionError = null;
     state.result = null;
+    state.failed = [];
     state.previewError = null;
     state.busy = true;
     state.previewing = true;
@@ -942,10 +1001,12 @@ export default function mount(element, ctx) {
         state.result = response.result;
         state.plan = null;
         state.previewError = null;
+        state.failed = [];
         state.selectedRootIds = new Set();
         state.includeNote = false;
         await loadCatalogue();
       } else {
+        state.failed = Array.isArray(response?.failed) ? response.failed : [];
         if (response && response.plan) {
           state.plan = response.plan;
           state.selectedRootIds = new Set(response.plan.families.filter((family) => family.defaultSelected).map((family) => family.rootSessionId));

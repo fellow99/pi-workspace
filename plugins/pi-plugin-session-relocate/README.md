@@ -55,14 +55,14 @@ manifest（`package.json#PiDesktop`）：
   `__piPathToSessionIdCache`、`__piSessionListGeneration`、`__piProjectCache/__piProjectRefresh/__piProjectCacheGeneration`）。
   pi-web 升级若改动这些符号，需同步更新 `src/runtime-bridge.js`；缺失时执行前拒绝写盘。
 - 不迁移未落盘 transient 会话（预演 blocked：`unsaved`）；不重写历史文本中的旧路径；不做撤销/目录监听/项目信任继承。
-- 项目 UI 状态经公开 API 转移：旧 projectKey 可能仍留在 `projectOrder` 尾部（pi-web 对不再显示的项目 key 本来也保留），不影响新项目显示。
+- 项目 UI 状态经公开 API 转移：旧 projectKey 可能仍留在 `projectOrder`（pi-web 的 pin/unpin 会重排它，位置不固定；pi-web 对不再显示的项目 key 本来就保留），不影响新项目显示。
 - 凭据：仅从进程环境 `PI_WEB_PASSWORD` 计算请求 Basic 头；不落盘、不写日志、不在 UI 展示。
 
 ## 测试
 
 ```bash
 npm run check   # node --check 所有入口
-npm test        # 29 个 node:test 用例（纯逻辑 + JSONL/原子写 + 预演/执行/blocker/family/引用/UI state/运行时桥 + 宿主集成 + UI 模块）
+npm test        # 39 个 node:test 用例（纯逻辑 + JSONL/原子写 + 预演/执行/blocker/family/引用/UI state/运行时桥 + 宿主集成 + UI 模块）
 ```
 
 测试使用临时目录与随机端口/随机测试口令，不触碰真实用户配置与凭据。

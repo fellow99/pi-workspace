@@ -1,5 +1,17 @@
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import { resolveAgentDir, sessionPathKey } from "./paths.js";
+
+const DISPOSE_WAIT_MS = 15_000;
+
+function realPathOrResolved(target) {
+  const resolved = path.resolve(target);
+  try {
+    return realpathSync(resolved);
+  } catch {
+    return resolved;
+  }
+}
 
 /**
  * pi-web v0.26.1 的进程内运行态桥。
@@ -33,21 +45,41 @@ export function createRuntimeBridge(options = {}) {
     if (wrapper && typeof wrapper.isRunning === "function" && wrapper.isRunning()) return true;
     const locks = scope.__piStartLocks;
     if (isMap(locks) && typeof locks.has === "function" && locks.has(sessionId)) return true;
+    const registered = scope.__piStartRegisteredIds;
+    if (isMap(registered)) {
+      for (const [startKey, realId] of registered) {
+        if (startKey === sessionId || realId === sessionId) return true;
+      }
+    }
     return false;
+  }
+
+  function isCwdStarting(cwd) {
+    const starting = scope.__piStartingSessionCwds;
+    if (!isMap(starting) || typeof cwd !== "string" || cwd.trim() === "") return false;
+    return (starting.get(realPathOrResolved(cwd)) ?? 0) > 0;
+  }
+
+  function hasLiveWrapper(sessionId) {
+    return getWrapper(sessionId) !== null;
   }
 
   async function closeWrapper(sessionId) {
     const wrapper = getWrapper(sessionId);
     if (!wrapper) return null;
-    if (typeof wrapper.isAlive === "function" && !wrapper.isAlive()) return null;
     if (typeof wrapper.isRunning === "function" && wrapper.isRunning()) {
       throw new Error(`session wrapper ${sessionId} is still running`);
     }
     const sessionFile = typeof wrapper.sessionFile === "string" ? wrapper.sessionFile : null;
-    if (typeof wrapper.shutdown !== "function") {
-      throw new Error(`session wrapper ${sessionId} has no shutdown()`);
+    if (typeof wrapper.shutdown === "function") {
+      await wrapper.shutdown();
+    } else if (typeof wrapper.isAlive === "function" && !wrapper.isAlive()) {
+      throw new Error(`session wrapper ${sessionId} is closing and has no shutdown()`);
     }
-    await wrapper.shutdown();
+    if (typeof wrapper.waitUntilDisposed === "function") {
+      const disposed = await wrapper.waitUntilDisposed(DISPOSE_WAIT_MS);
+      if (!disposed) throw new Error(`session wrapper ${sessionId} did not finish disposing`);
+    }
     if (sessionFile) invalidateManagerCache(sessionFile);
     return sessionFile;
   }
@@ -116,6 +148,8 @@ export function createRuntimeBridge(options = {}) {
     agentDir,
     getWrapper,
     isRunningOrStarting,
+    isCwdStarting,
+    hasLiveWrapper,
     closeWrapper,
     invalidateManagerCache,
     updateSessionPath,

@@ -180,3 +180,167 @@ test("ui module mounts, loads catalogue, previews and submits relocation", async
   handle.dispose();
   assert.equal(container.children.length, 0);
 });
+
+function makeCtx(handlers) {
+  return {
+    locale: handlers.locale ?? "en",
+    theme: {},
+    invoke: async (method, params) => handlers.invoke(method, params),
+    on: () => () => {},
+    emit: () => {},
+    close: () => {},
+  };
+}
+
+test("ui module shows blockers/external references, sends includeNote=true when checked", async () => {
+  installFakeDom();
+  const { default: mount } = await import("../ui.js");
+  let relocateParams = null;
+  const ctx = makeCtx({
+    locale: "en",
+    invoke: async (method, params) => {
+      if (method === "catalogue") {
+        return {
+          ok: true,
+          sessions: [
+            { id: "s1", cwd: "/old", projectRoot: "/old", projectKey: "/old", name: "One", firstMessage: "hi" },
+            { id: "s2", cwd: "/old", projectRoot: "/old", projectKey: "/old", name: "Two", firstMessage: "ho" },
+          ],
+          runningSessionIds: ["s2"],
+        };
+      }
+      if (method === "preview") {
+        return {
+          ok: true,
+          plan: {
+            sourceProjectKey: "/old",
+            sourceRoot: "/old",
+            targetCwd: "/new",
+            targetProjectRoot: "/new",
+            targetProjectKey: "/new",
+            families: [
+              {
+                rootSessionId: "s1",
+                title: "One",
+                oldCwd: "/old",
+                newCwd: "/new",
+                status: "ready",
+                blockers: [],
+                defaultSelected: true,
+                members: [],
+                externalReferences: [{ sessionId: "fork1", title: "Fork", running: false, status: "would-update" }],
+              },
+              {
+                rootSessionId: "s2",
+                title: "Two",
+                oldCwd: "/old",
+                newCwd: "/new",
+                status: "blocked",
+                blockers: ["running"],
+                defaultSelected: false,
+                members: [],
+              },
+            ],
+          },
+        };
+      }
+      if (method === "relocate") {
+        relocateParams = params;
+        return { ok: true, result: { moved: [{ id: "s1" }], warnings: ["w1"], updatedReferences: [] } };
+      }
+      throw new Error(`unexpected ${method}`);
+    },
+  });
+  const container = new FakeNode("div");
+  const handle = mount(container, ctx);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const targetInput = container.findAll((node) => node.tagName === "INPUT" && node.attributes.placeholder === "Existing folder absolute path")[0]
+    ?? container.findAll((node) => node.tagName === "INPUT")[0];
+  targetInput.value = "/new";
+  targetInput.dispatch("input");
+  const previewButton = container.findAll((node) => node.tagName === "BUTTON").find((node) => node.textContent.includes("Preview"));
+  previewButton.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const text = container.text();
+  assert.ok(text.includes("running"));
+  assert.ok(text.includes("Referencing sessions"));
+  assert.ok(text.includes("Fork"));
+  const checkboxes = container.findAll((node) => node.tagName === "INPUT" && node.type === "checkbox");
+  assert.equal(checkboxes[1].disabled, false);
+  assert.equal(checkboxes[1].checked, true);
+  assert.equal(checkboxes[2].disabled, true);
+  assert.equal(checkboxes[2].checked, false);
+  const noteCheckbox = checkboxes[checkboxes.length - 1];
+  assert.equal(noteCheckbox.checked, false);
+  noteCheckbox.checked = true;
+  noteCheckbox.dispatch("change");
+  const confirmButton = container.findAll((node) => node.tagName === "BUTTON").find((node) => node.textContent.includes("Move selected"));
+  confirmButton.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(relocateParams.includeNote, true);
+  assert.deepEqual(relocateParams.rootSessionIds, ["s1"]);
+  assert.ok(container.text().includes("Migration complete"));
+  assert.ok(container.text().includes("w1"));
+  handle.dispose();
+});
+
+test("ui module handles plan-changed failure and shows partial failed sessions", async () => {
+  installFakeDom();
+  const { default: mount } = await import("../ui.js");
+  let previewCount = 0;
+  const ctx = makeCtx({
+    locale: "ko",
+    invoke: async (method) => {
+      if (method === "catalogue") {
+        return { ok: true, sessions: [{ id: "s1", cwd: "/old", projectRoot: "/old", projectKey: "/old", name: "One" }], runningSessionIds: [] };
+      }
+      if (method === "preview") {
+        previewCount += 1;
+        return {
+          ok: true,
+          plan: {
+            sourceRoot: "/old",
+            targetCwd: "/new",
+            targetProjectRoot: "/new",
+            targetProjectKey: "/new",
+            families: [{ rootSessionId: "s1", title: "One", oldCwd: "/old", newCwd: "/new", status: "ready", blockers: [], defaultSelected: true, members: [] }],
+          },
+        };
+      }
+      if (method === "relocate") {
+        return {
+          ok: false,
+          code: "plan-changed",
+          error: "changed",
+          plan: {
+            sourceRoot: "/old",
+            targetCwd: "/new",
+            targetProjectRoot: "/new",
+            targetProjectKey: "/new",
+            families: [{ rootSessionId: "s1", title: "One", oldCwd: "/old", newCwd: "/new", status: "ready", blockers: [], defaultSelected: true, members: [] }],
+          },
+          moved: [{ id: "s1" }],
+          failed: [{ sessionId: "s2", error: "disk full" }],
+          warnings: [],
+        };
+      }
+      throw new Error(`unexpected ${method}`);
+    },
+  });
+  const container = new FakeNode("div");
+  const handle = mount(container, ctx);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const targetInput = container.findAll((node) => node.tagName === "INPUT")[0];
+  targetInput.value = "/new";
+  targetInput.dispatch("input");
+  container.findAll((node) => node.tagName === "BUTTON").find((node) => node.textContent.includes("미리보기")).dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  container.findAll((node) => node.tagName === "BUTTON").find((node) => node.textContent.includes("선택 항목 이동")).dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const text = container.text();
+  assert.ok(text.includes("계획이 변경되었습니다"));
+  assert.ok(text.includes("실패 항목"));
+  assert.ok(text.includes("disk full"));
+  assert.equal(previewCount, 1);
+  handle.dispose();
+});

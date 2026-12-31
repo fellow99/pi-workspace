@@ -131,12 +131,17 @@ export async function transferProjectUiState(client, transfer) {
     await apply({ action: "pin-project", projectKey: fromKey, root: fromRoot, pinned: false });
   }
 
-  if (order.includes(fromKey) && !order.includes(toKey)) {
+  if (order.includes(fromKey)) {
     const index = order.indexOf(fromKey);
     const nextKey = order.slice(index + 1).find((key) => key !== fromKey && key !== toKey);
     const previousKey = order.slice(0, index).reverse().find((key) => key !== fromKey && key !== toKey);
-    if (nextKey) await apply({ action: "move-project", projectKey: toKey, anchorKey: nextKey, position: "before" });
-    else if (previousKey) await apply({ action: "move-project", projectKey: toKey, anchorKey: previousKey, position: "after" });
+    // pin-project/unpin 已改变顺序，按最新状态选择锚点，避免把目标移到旧快照的位置。
+    const fresh = await client.getUiState();
+    const freshOrder = Array.isArray(fresh.projectOrder) ? fresh.projectOrder : [];
+    const nextAnchor = nextKey && freshOrder.includes(nextKey) ? nextKey : null;
+    const previousAnchor = previousKey && freshOrder.includes(previousKey) ? previousKey : null;
+    if (nextAnchor) await apply({ action: "move-project", projectKey: toKey, anchorKey: nextAnchor, position: "before" });
+    else if (previousAnchor) await apply({ action: "move-project", projectKey: toKey, anchorKey: previousAnchor, position: "after" });
     else await apply({ action: "add-projects", keys: [toKey] });
   }
 

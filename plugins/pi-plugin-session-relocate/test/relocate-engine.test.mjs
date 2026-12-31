@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import test from "node:test";
 import { RelocateError } from "../src/errors.js";
@@ -436,6 +437,125 @@ test("partial write failure keeps already moved sessions and reports failed item
   assert.equal(existsSync(deepSession.path), true);
 });
 
+test("idempotent retry completes a half-finished move instead of reporting target-conflict", async () => {
+  const f = createFixture();
+  const s = f.addSession("s1", { cwd: f.oldRoot });
+  const targetPath = join(sessionDirForCwd(f.targetRoot, f.agentDir), basename(s.path));
+  mkdirSync(join(targetPath, ".."), { recursive: true });
+  const source = readFileSync(s.path, "utf8");
+  const { buildRelocatedContent } = await import("../src/session-file.js");
+  const halfFinished = buildRelocatedContent(source, f.oldRoot, f.targetRoot, true, {
+    now: () => "2026-12-31T12:00:00.000Z",
+    uuid: () => "previous-note-id",
+  });
+  writeFileSync(targetPath, halfFinished, "utf8");
+
+  const plan = await f.engine.previewRelocation({ kind: "session", id: "s1" }, f.targetRoot);
+  assert.equal(plan.families[0].status, "ready", "a compatible half-finished target is not target-conflict");
+  const result = await f.engine.executeRelocation({
+    selector: { kind: "session", id: "s1" },
+    cwd: f.targetRoot,
+    rootSessionIds: ["s1"],
+    includeNote: true,
+  });
+  assert.equal(result.moved.length, 1);
+  assert.equal(existsSync(s.path), false);
+  assert.equal(readFileSync(targetPath, "utf8"), halfFinished, "existing target is kept as-is");
+});
+
+test("different cwds with the same encoded session dir rewrite the header in place", async () => {
+  const f = createFixture();
+  const oldCwd = join(f.root, "a", "b");
+  const newCwd = join(f.root, "a-b");
+  mkdirSync(oldCwd, { recursive: true });
+  mkdirSync(newCwd, { recursive: true });
+  const s = f.addSession("s1", { cwd: oldCwd });
+  const encodedNew = sessionDirForCwd(newCwd, f.agentDir);
+  const encodedOld = sessionDirForCwd(oldCwd, f.agentDir);
+  assert.equal(encodedNew, encodedOld, "fixture must collide in encoded directory names");
+  const result = await f.engine.executeRelocation({
+    selector: { kind: "session", id: "s1" },
+    cwd: newCwd,
+    rootSessionIds: ["s1"],
+    includeNote: false,
+  });
+  assert.equal(result.moved.length, 1);
+  assert.equal(existsSync(s.path), true);
+  assert.equal(sessionHeader(s.path).cwd, newCwd);
+});
+
+test("execute waits for a closing wrapper to finish before reading the session file", async () => {
+  const f = createFixture();
+  const s = f.addSession("s1", { cwd: f.oldRoot });
+  const wrapper = {
+    sessionFile: s.path,
+    isAlive: () => false,
+    isRunning: () => false,
+    shutdown: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const lines = readFileSync(s.path, "utf8").split("\n").filter(Boolean);
+      lines.push(JSON.stringify({ type: "custom_message", id: "shutdown-entry", parentId: "m-s1", customType: "x", content: "from shutdown", display: false }));
+      writeFileSync(s.path, lines.join("\n") + "\n", "utf8");
+    },
+    waitUntilDisposed: async () => true,
+  };
+  const runtime = createFakeRuntime(f.agentDir, { wrappers: new Map([["s1", wrapper]]) });
+  const engine = createRelocateEngine({
+    listSessions: f.listSessions,
+    validateCwd: f.validateCwd,
+    runtime: runtime.bridge,
+  });
+  await engine.executeRelocation({ selector: { kind: "session", id: "s1" }, cwd: f.targetRoot, rootSessionIds: ["s1"] });
+  const movedPath = join(sessionDirForCwd(f.targetRoot, f.agentDir), basename(s.path));
+  assert.ok(readFileSync(movedPath, "utf8").includes("from shutdown"));
+});
+
+test("execute rechecks running state after closing wrappers and refuses to write", async () => {
+  const f = createFixture();
+  const s = f.addSession("s1", { cwd: f.oldRoot });
+  const runtime = createFakeRuntime(f.agentDir);
+  const originalClose = runtime.bridge.closeWrapper;
+  runtime.bridge.closeWrapper = async (id) => {
+    const result = await originalClose(id);
+    f.state.runningIds.add(id);
+    return result;
+  };
+  const engine = createRelocateEngine({
+    listSessions: f.listSessions,
+    validateCwd: f.validateCwd,
+    runtime: runtime.bridge,
+  });
+  await assert.rejects(
+    () => engine.executeRelocation({ selector: { kind: "session", id: "s1" }, cwd: f.targetRoot, rootSessionIds: ["s1"] }),
+    (error) => error instanceof RelocateError && error.code === "plan-changed",
+  );
+  assert.equal(existsSync(s.path), true);
+});
+
+test("concurrent execute requests are serialized and do not duplicate or corrupt files", async () => {
+  const f = createFixture();
+  const s = f.addSession("s1", { cwd: f.oldRoot });
+  const input = { selector: { kind: "session", id: "s1" }, cwd: f.targetRoot, rootSessionIds: ["s1"], includeNote: true };
+  const [first, second] = await Promise.allSettled([f.engine.executeRelocation(input), f.engine.executeRelocation(input)]);
+  assert.equal(first.status, "fulfilled");
+  assert.equal(second.status, "fulfilled");
+  const movedPath = join(sessionDirForCwd(f.targetRoot, f.agentDir), basename(s.path));
+  assert.equal(existsSync(s.path), false);
+  const text = readFileSync(movedPath, "utf8");
+  assert.equal((text.match(/pi-web:project-relocated/g) || []).length, 1);
+});
+
+test("execute preserves the source file mode when moving (POSIX)", async () => {
+  const f = createFixture();
+  const s = f.addSession("s1", { cwd: f.oldRoot });
+  chmodSync(s.path, 0o600);
+  const result = await f.engine.executeRelocation({ selector: { kind: "session", id: "s1" }, cwd: f.targetRoot, rootSessionIds: ["s1"] });
+  const movedPath = result.moved[0].path;
+  if (process.platform !== "win32") {
+    assert.equal(statSync(movedPath).mode & 0o777, 0o600);
+  }
+});
+
 test("preview blocks missing target subdirectory and outside-project worktree sessions", async () => {
   const f = createFixture();
   f.addSession("p-root", { cwd: f.oldRoot, projectRoot: f.oldRoot, projectKey: f.oldRoot });
@@ -534,7 +654,8 @@ test("piweb client adds Basic auth only when PI_WEB_PASSWORD is configured", asy
   await without.listSessions();
   assert.equal(calls[0].init.headers.Authorization, undefined);
 
-  const withPassword = createPiWebClient({ fetch: fakeFetch }, { PI_WEB_PASSWORD: "secret-test-password" });
+  const fixturePassword = randomBytes(9).toString("hex");
+  const withPassword = createPiWebClient({ fetch: fakeFetch }, { PI_WEB_PASSWORD: fixturePassword });
   await withPassword.listSessions();
-  assert.equal(calls[1].init.headers.Authorization, `Basic ${Buffer.from("pi:secret-test-password").toString("base64")}`);
+  assert.equal(calls[1].init.headers.Authorization, `Basic ${Buffer.from(`pi:${fixturePassword}`).toString("base64")}`);
 });

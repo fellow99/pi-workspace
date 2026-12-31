@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { chmodSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { sessionPathKey } from "./paths.js";
 
 export const RELOCATE_NOTE_TYPE = "pi-web:project-relocated";
@@ -79,6 +80,48 @@ export function buildRelocatedContent(original, oldCwd, newCwd, includeNote, opt
 }
 
 /**
+ * 判断已存在的目标文件是否是“上次执行写到一半留下的半成品”：
+ * 内容等于仅改 header cwd 的结果，或在其后带有一条本插件的隐藏迁移说明。
+ * 这种目标允许重试时幂等完成（删旧源），不算 target-conflict。
+ */
+export function isRelocatedContentCompatible(existingContent, sourceContent, oldCwd, newCwd) {
+  try {
+    const sourceSplit = splitLines(sourceContent);
+    const existingSplit = splitLines(existingContent);
+    if (sourceSplit.lines.length === 0 || existingSplit.lines.length === 0) return false;
+    const sourceHeader = parseHeaderLine(sourceSplit.lines[0]);
+    const existingHeader = parseHeaderLine(existingSplit.lines[0]);
+    if (!sourceHeader || !existingHeader) return false;
+    if (sourceHeader.id !== existingHeader.id) return false;
+    if (existingHeader.cwd !== newCwd) return false;
+    const sourceHeaderNoCwd = { ...sourceHeader };
+    const existingHeaderNoCwd = { ...existingHeader };
+    delete sourceHeaderNoCwd.cwd;
+    delete existingHeaderNoCwd.cwd;
+    if (!isDeepStrictEqual(sourceHeaderNoCwd, existingHeaderNoCwd)) return false;
+
+    const sourceBody = sourceSplit.lines.slice(1);
+    const existingBody = existingSplit.lines.slice(1);
+    if (existingBody.length !== sourceBody.length && existingBody.length !== sourceBody.length + 1) return false;
+    for (let index = 0; index < sourceBody.length; index += 1) {
+      if (existingBody[index] !== sourceBody[index]) return false;
+    }
+    if (existingBody.length === sourceBody.length) return true;
+    const extra = JSON.parse(existingBody[sourceBody.length].replace(/\r$/, ""));
+    return extra !== null
+      && typeof extra === "object"
+      && extra.type === "custom_message"
+      && extra.customType === RELOCATE_NOTE_TYPE
+      && extra.display === false
+      && typeof extra.content === "string"
+      && extra.content.includes(oldCwd)
+      && extra.content.includes(newCwd);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * 同步改写引用：header.parentSession 与 subagent metadata 的 data.parentSessionPath。
  * pathMap: Map<sessionPathKey(oldPath), newPath>
  */
@@ -121,7 +164,7 @@ export function rewriteReferencesInContent(content, pathMap) {
   return { content: lines.join("\n") + (hadTrailingNewline ? "\n" : ""), changed: true };
 }
 
-function writeFileAtomicSync(targetPath, contents, mode, exactMode) {
+function writeFileAtomicSync(targetPath, contents, mode, exactMode, noClobber) {
   const dir = dirname(targetPath);
   const tempPath = join(dir, `.${basename(targetPath)}-${randomUUID()}.tmp`);
   let operationFailed = false;
@@ -133,6 +176,11 @@ function writeFileAtomicSync(targetPath, contents, mode, exactMode) {
       flush: true,
     });
     if (exactMode) chmodSync(tempPath, mode);
+    if (noClobber && existsSync(targetPath)) {
+      const error = new Error(`Target already exists: ${targetPath}`);
+      error.code = "EEXIST";
+      throw error;
+    }
     renameSync(tempPath, targetPath);
   } catch (error) {
     operationFailed = true;
@@ -147,8 +195,11 @@ function writeFileAtomicSync(targetPath, contents, mode, exactMode) {
   }
 }
 
-/** 替换会话文件并保留原权限（新文件取 0644 through umask），符号链接保留链接。 */
-export function writeSessionFileAtomicSync(filePath, contents) {
+/**
+ * 替换会话文件并保留原权限（新文件默认 0644 through umask，可传 options.mode 精确保留源权限），
+ * 符号链接保留链接；options.noClobber 在目标已存在时拒绝覆盖。
+ */
+export function writeSessionFileAtomicSync(filePath, contents, options = {}) {
   let target = filePath;
   try {
     target = realpathSync(filePath);
@@ -157,8 +208,12 @@ export function writeSessionFileAtomicSync(filePath, contents) {
   }
   const existing = statSync(target, { throwIfNoEntry: false });
   if (!existing) {
-    writeFileAtomicSync(target, contents, 0o644, false);
+    if (typeof options.mode === "number") {
+      writeFileAtomicSync(target, contents, options.mode, true, options.noClobber === true);
+    } else {
+      writeFileAtomicSync(target, contents, 0o644, false, options.noClobber === true);
+    }
     return;
   }
-  writeFileAtomicSync(target, contents, existing.mode & 0o777, true);
+  writeFileAtomicSync(target, contents, existing.mode & 0o777, true, options.noClobber === true);
 }
