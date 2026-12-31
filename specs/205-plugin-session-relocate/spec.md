@@ -36,8 +36,9 @@
 
 ### 2.1 插件形态
 
-- **FR-205-001** 插件 MUST 为 `plugins/pi-plugin-session-relocate` 下的 npm 包，`package.json` 顶层含 `PiDesktop`
-  且 `contract === 1`、`slots: ["panel"]`、`runtime: "inprocess"`，`node`/`ui` 入口落在包根内。
+- **FR-205-001** 插件 MUST 为 `plugins/pi-plugin-session-relocate` 下的 npm 包，包名 `@pi-agent-hub/pi-plugin-session-relocate`、版本 `0.1.0`，`package.json` 顶层含 `PiDesktop` 且 `contract === 1`、`slots: ["panel"]`、`runtime: "inprocess"`，`node`/`ui` 入口指向构建产物 `./dist/index.js` / `./dist/ui.js`（落在包根内）。
+- **FR-205-040** 包 MUST 提供 `npm run build`（`scripts/build.mjs`）生成 `dist/{index.js,ui.js,src/*.js}`，`files: ["dist"]`、`publishConfig.access: "public"`、`main: "./dist/index.js"`；`dist/` MUST 不提交 Git，`prepack` MUST 先构建。
+- **FR-205-041** 发布目标 MUST 为 `https://registry.npmjs.org/`；发布记录（状态/命令/结果/tarball 校验）MUST 回写 `specs/205-plugin-session-relocate/release.md`。
 - **FR-205-002** UI MUST 为自包含单文件模块，默认导出 `mount(el, ctx)`，只通过 `ctx.invoke/on/emit/theme/locale/close`
   与宿主交互；MUST NOT 依赖父页面 DOM/网络。
 - **FR-205-003** 插件 Node 后端 MUST 以 `host.events.on("ui:<method>", …)` 暴露：

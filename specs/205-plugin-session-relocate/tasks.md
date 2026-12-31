@@ -34,3 +34,12 @@
 - [x] T4-3 Code Review（requesting-code-review 派发 → receiving-code-review 处理）
 - [x] T4-4 Windows x64 环境验证（按构建测试环境文档；凭据仅运行时）
 - [x] T4-5 提交（Conventional Commits；只暂存本会话文件；子模块 pristine）
+
+## T5 npm 打包与发布（@pi-agent-hub/pi-plugin-session-relocate@0.1.0）
+
+- [x] T5-1 包名改为 `@pi-agent-hub/pi-plugin-session-relocate`，版本 `0.1.0`，移除 `private`，加 `publishConfig.access: "public"` / `files:["dist"]` / `main: "./dist/index.js"`
+- [x] T5-2 `scripts/build.mjs` 构建 `dist/{index.js,ui.js,src/*.js}` 并校验 manifest 指向 dist；`dist/` gitignore；`prepack`/`pretest` 自动 build
+- [x] T5-3 宿主集成测试按新包名派生插件 id `pi-agent-hub__pi-plugin-session-relocate`；`npm run build/check/test`（41/41）通过；`npm pack --dry-run` 校验 10 files
+- [x] T5-4 registry 切换核实 `https://registry.npmjs.org/`；发布记录写入 [`release.md`](../205-plugin-session-relocate/release.md)
+- [ ] T5-5 `npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>`（**阻塞：账号 lnaigg 开启 2FA，待用户提供 OTP 或自行执行**）
+- [ ] T5-6 发布成功后 `npm view` 校验并回写 `release.md` / README / spec 状态

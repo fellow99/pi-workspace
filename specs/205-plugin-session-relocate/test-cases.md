@@ -47,10 +47,10 @@
 | 编号 | 用例 | 期望 |
 |---|---|---|
 | TC-I001 | manifest 校验 | `resolveManifest` 接受 `PiDesktop`；contract/slots/runtime 合法 |
-| TC-I002 | 本地安装 + 启动 | `host.install("file:<plugin>")` 成功；`host.list()` 含 `pi-plugin-session-relocate`、enabled/running |
+| TC-I002 | 本地安装 + 启动 | `host.install("file:<plugin>")` 成功；`host.list()` 含 `pi-agent-hub__pi-plugin-session-relocate`（由新包名派生）、enabled/running |
 | TC-I003 | invoke `catalogue`/`preview`/`relocate` | 走宿主网关返回预期结构（桩 HTTP + 临时 session 文件） |
 | TC-I004 | `pickDirectory` | 调用注入的 native.showOpenDialog；返回 path/cancel |
-| TC-I005 | UI 模块读取 | `host.readUiModule("pi-plugin-session-relocate")` 返回 `ui.js` 源码且 <2 MiB |
+| TC-I005 | UI 模块读取 | `host.readUiModule("pi-agent-hub__pi-plugin-session-relocate")` 返回 `dist/ui.js` 源码且 <2 MiB |
 | TC-I006 | 禁用/卸载 | 热生效；invoke 报 not found/not running |
 
 ## C. UI 面板（`test/ui-module.test.mjs` + 真实浏览器/Windows x64）
@@ -64,6 +64,16 @@
 | TC-UI005 | 错误/plan-changed | 显示错误文案并刷新 plan；busy 时禁用取消之外的确认 |
 | TC-UI006 | 成功结果 | 显示迁移数/warnings/刷新提示；重新加载 catalogue |
 | TC-UI007 | locale | en / zh-CN / zh-TW / ko 关键文案切换 |
+
+## C2. 打包与发布（2026-12-31 增补）
+
+| 编号 | 用例 | 期望 |
+|---|---|---|
+| TC-B001 | `npm run build` | 生成 `dist/index.js`、`dist/ui.js`、`dist/src/*.js`；manifest `./dist/index.js` / `./dist/ui.js` 存在 |
+| TC-B002 | `npm test`（pretest 自动 build） | 41/41 通过；宿主集成按 `pi-agent-hub__pi-plugin-session-relocate` id 安装/启动/invoke |
+| TC-B003 | `npm pack --dry-run` | `files:["dist"]` 仅含 dist + README + package.json；体积/文件数正常 |
+| TC-B004 | registry 检查 | `npm config get registry` = `https://registry.npmjs.org/` |
+| TC-B005 | `npm publish --access public` | 成功返回 0.1.0 tarball；当前需 2FA OTP（EOTP，待用户操作；状态见 release.md） |
 
 ## D. Windows x64 环境验证（按 `D:\knowledge-base\pi-workspace\构建测试环境.md`）
 

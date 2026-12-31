@@ -46,8 +46,8 @@
 
 ## 4. 已做的决策（D1–D12）
 
-- **D1 插件交付形态**：`plugins/pi-plugin-session-relocate/`，普通 ESM npm 包，`package.json#PiDesktop`
-  `{ contract: 1, slots: ["panel"], runtime: "inprocess" }`；Node 入口 `index.js`（避免在 Windows 上以 `node.js` 遮蔽 `node` 命令），UI 自包含单文件 `ui.js`。
+- **D1 插件交付形态**：`plugins/pi-plugin-session-relocate/`，npm 包 `@pi-agent-hub/pi-plugin-session-relocate@0.1.0`（对齐参考包 `@pi-agent-hub/pi-plugin-pi-desktop` 的 `dist/` 发布形态），`package.json#PiDesktop`
+  `{ contract: 1, slots: ["panel"], runtime: "inprocess" }`；源码 Node 入口 `index.js`（避免 Windows 根目录 `node.js` 遮蔽 `node` 命令）、UI 自包含单文件 `ui.js`，经 `npm run build` 输出到 `dist/` 并由 manifest 指向 `./dist/index.js` / `./dist/ui.js`。插件 id 由 npm 名派生为 `pi-agent-hub__pi-plugin-session-relocate`；发布目标 `https://registry.npmjs.org/`，记录见 [`release.md`](./release.md)。
 - **D2 入口形态**：右侧面板标签页「会话迁移 / Session Relocate」；面板内提供模式切换（单个会话 / 项目批量）、
   目标目录选择（`host.native.showOpenDialog({directory:true})` + 文本框）、预演确认列表、说明勾选框、结果与错误。
   不伪造侧栏菜单入口。

@@ -24,7 +24,7 @@ Pi Web 右面板（PluginTab iframe，sandbox）
   └─ 会话迁移面板 ui.js
        ├─ ctx.invoke("catalogue"|"pickDirectory"|"preview"|"relocate")
        ▼
-/api/platform-plugins/pi-plugin-session-relocate/invoke（P014-1，无需改动）
+/api/platform-plugins/pi-agent-hub__pi-plugin-session-relocate/invoke（P014-1，无需改动）
        ▼
 plugin-host（Electron 主进程，inprocess）
   └─ node.js  → src/relocate-engine.js（预演/执行核心）
@@ -38,9 +38,11 @@ plugin-host（Electron 主进程，inprocess）
 
 ```
 plugins/pi-plugin-session-relocate/
-├── package.json          # name/type/PiDesktop manifest/scripts
-├── index.js              # Node 入口（host.events 注册 4 个方法）
-├── ui.js                 # 自包含面板 UI（default export mount(el, ctx)）
+├── package.json          # @pi-agent-hub/pi-plugin-session-relocate@0.1.0 / PiDesktop manifest（指向 dist）/ files:[dist] / publishConfig
+├── scripts/build.mjs     # 构建：index.js + ui.js + src/*.js -> dist/，并校验 manifest 产物
+├── .gitignore            # dist/ · *.tgz
+├── index.js              # Node 入口源码（host.events 注册 4 个方法）
+├── ui.js                 # 面板 UI 源码（default export mount(el, ctx)）
 ├── src/
 │   ├── paths.js          # samePath/sessionPathKey/isWithinRoot/mapProjectCwd/sessionDirForCwd/projectIdentityKey
 │   ├── session-file.js   # header 解析/重写、隐藏说明、引用改写、原子写
@@ -122,3 +124,20 @@ plugins/pi-plugin-session-relocate/
 - 进程内桥依赖 pi-web v0.26.1 内部全局符号 → 集中适配 + 缺失硬失败 + README 标注；
 - 开发态 `PI_DESKTOP_DEV_SERVER` 跨进程不满足同进程桥 → 明确错误提示使用生产（进程内）模式；
 - 大文件整文件读取内存 → 首版沿用 PR 约束，后续可加流式/大小上限。
+
+## 6. 编译与 npm 发布
+
+> 详细记录见 [`release.md`](./release.md)；参照 `D:\pi-agent-hub\packages\pi-plugin-pi-desktop`。
+
+- **包名/版本**：`@pi-agent-hub/pi-plugin-session-relocate@0.1.0`（插件 id 派生为 `pi-agent-hub__pi-plugin-session-relocate`）。
+- **构建**：`npm run build` → `scripts/build.mjs` 生成 `dist/index.js`、`dist/ui.js`、`dist/src/*.js`；`package.json#PiDesktop.{node,ui}` 指向 `dist/`，`files: ["dist"]`，`publishConfig.access: "public"`，`prepack` 自动构建，`dist/` gitignored。
+- **发布 registry**：`https://registry.npmjs.org/`（账号 `lnaigg`，已核实为 `@pi-agent-hub` 既有包 maintainer）。
+- **当前状态（2026-12-31）**：build/check/test（41/41）/`npm pack --dry-run`（10 files / 28.2 kB）通过；`npm publish --access public` 返回 `EOTP`（需 2FA 一次性验证码），**尚未发布**。
+- **待执行**：
+  ```bash
+  npm config set registry https://registry.npmjs.org/
+  cd D:/pi-workspace/plugins/pi-plugin-session-relocate
+  npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>
+  npm view @pi-agent-hub/pi-plugin-session-relocate@0.1.0 version dist.tarball --registry https://registry.npmjs.org/
+  ```
+  发布后回写 `release.md`（时间/tarball/shasum/integrity）、README 安装说明与 tasks T5。
