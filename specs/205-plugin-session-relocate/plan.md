@@ -132,7 +132,7 @@ plugins/pi-plugin-session-relocate/
 - **包名/版本**：`@pi-agent-hub/pi-plugin-session-relocate@0.1.0`（插件 id 派生为 `pi-agent-hub__pi-plugin-session-relocate`）。
 - **构建**：`npm run build` → `scripts/build.mjs` 生成 `dist/index.js`、`dist/ui.js`、`dist/src/*.js`；`package.json#PiDesktop.{node,ui}` 指向 `dist/`，`files: ["dist"]`，`publishConfig.access: "public"`，`prepack` 自动构建，`dist/` gitignored。
 - **发布 registry**：`https://registry.npmjs.org/`（账号 `lnaigg`，已核实为 `@pi-agent-hub` 既有包 maintainer）。
-- **当前状态（2026-12-31）**：build/check/test（41/41）/`npm pack --dry-run`（10 files / 28.2 kB）通过；`npm publish --access public` 返回 `EOTP`（需 2FA 一次性验证码），**尚未发布**。
+- **当前状态（2026-12-31）**：build/check/test（41/41）/`npm pack --dry-run`（10 files / 28.2 kB）通过；公开 registry 目前只有 `0.0.0-stage` 占位包（stub），`0.1.0` 处于 npm staged 状态未公开，重发返回 `E409 Cannot publish over previously staged version "0.1.0"`；需用户在 npmjs.com completed staged publish 批准（或告知操作方式/提供 OTP）后再校验回写。
 - **待执行**：
   ```bash
   npm config set registry https://registry.npmjs.org/

@@ -65,7 +65,7 @@ npm config set registry https://registry.npmjs.org/
 npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>
 ```
 
-当前状态：`0.1.0` 已通过本地 build/check/test，首次 `npm publish` 因需要 OTP（`EOTP`）尚未完成；待提供 OTP 后执行上述命令并回写发布记录（`specs/205-plugin-session-relocate/release.md`）。
+当前状态：`0.1.0` 已通过本地 build/check/test；npm registry 当前仅公开 `0.0.0-stage` 占位包（stub），`0.1.0` 处于 npm staged 状态未公开，重发返回 `E409 Cannot publish over previously staged version "0.1.0"`。需在 npmjs.com 完成 staged 发布的批准/生效后，校验 `latest=0.1.0` 并回写记录（`specs/205-plugin-session-relocate/release.md`）。
 
 ## 运行基线 / 限制
 

@@ -41,5 +41,5 @@
 - [x] T5-2 `scripts/build.mjs` 构建 `dist/{index.js,ui.js,src/*.js}` 并校验 manifest 指向 dist；`dist/` gitignore；`prepack`/`pretest` 自动 build
 - [x] T5-3 宿主集成测试按新包名派生插件 id `pi-agent-hub__pi-plugin-session-relocate`；`npm run build/check/test`（41/41）通过；`npm pack --dry-run` 校验 10 files
 - [x] T5-4 registry 切换核实 `https://registry.npmjs.org/`；发布记录写入 [`release.md`](../205-plugin-session-relocate/release.md)
-- [ ] T5-5 `npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>`（**阻塞：账号 lnaigg 开启 2FA，待用户提供 OTP 或自行执行**）
-- [ ] T5-6 发布成功后 `npm view` 校验并回写 `release.md` / README / spec 状态
+- [ ] T5-5 `npm publish --access public --registry https://registry.npmjs.org/`（**阻塞中**：registry 仅公开 `0.0.0-stage` 占位包；`0.1.0` 处于 npm staged 状态未公开；重发返回 `E409 Cannot publish over previously staged version "0.1.0"`）
+- [ ] T5-6 待用户在 npmjs.com 批准 staged 发布（或告知 staged 操作方式/提供 OTP 后重发）→ `npm view ...@0.1.0 version dist.tarball` 校验 `latest=0.1.0` → 回写 `release.md` / README / spec 状态

@@ -2,7 +2,7 @@
 
 > 日期：2026-12-31 · 包：`@pi-agent-hub/pi-plugin-session-relocate@0.1.0`
 > 参照包：`D:\pi-agent-hub\packages\pi-plugin-pi-desktop`（TS 编译到 `dist/`、`files:["dist"]`、`publishConfig.access=public`、`main` 指向 dist）
-> 状态：**Released? 否（等待 npm OTP）；Build/Test 已通过**
+> 状态：**Released? 否（0.1.0 在 npm 暂存态、尚未公开；仅 0.0.0-stage 占位包可见）；Build/Test 已通过**
 
 ## 1. 包信息（已定）
 
@@ -43,12 +43,28 @@ npm publish --access public --registry https://registry.npmjs.org/
 # ⛔ EOTP：npm 账号 lnaigg 已开启 2FA，需要 --otp=<6位验证码>
 ```
 
-已执行发布尝试（2026-12-31）：`npm publish --access public --registry https://registry.npmjs.org/` → `npm error code EOTP`
-（包名/版本/权限/认证均已通过，仅缺一次性验证码；尚未发布）。
+已执行发布尝试（2026-12-31）：
+- 首次 `npm publish --access public --registry https://registry.npmjs.org/` → `npm error code EOTP`（需 2FA 一次性验证码）。
+- 用户侧“已发布”后复查 registry（2026-12-31 14:23–14:24 UTC）：
+  - `npm view @pi-agent-hub/pi-plugin-session-relocate versions dist-tags` → 仅 `0.0.0-stage`（`latest: 0.0.0-stage`，`stub: true`，
+    description `Temporary package placeholder for staged publishing`，创建于 `2026-12-31T14:22:36.039Z`，由 `lnaigg` 发布）。
+  - `npm view @pi-agent-hub/pi-plugin-session-relocate@0.1.0` → `E404 No match found for version 0.1.0`；
+    `https://registry.npmjs.org/@pi-agent-hub/pi-plugin-session-relocate/-/pi-plugin-session-relocate-0.1.0.tgz` → 404。
+  - 再次执行 `npm publish` → `E409 409 Conflict - PUT ... Cannot publish over previously staged version "0.1.0"`。
+- 结论：**0.1.0 已被 npm 暂存（staged），但尚未公开生效；公开可见的只有 0.0.0-stage 占位包**。
+  需要用户在 npmjs.com 的 staged publishing 流程中批准/完成 0.1.0 的发布（或告知当时使用的 staged publishing 操作方式）。
 
 ## 4. 待用户操作 / 发布命令
 
-需要在本机（已登录 `lnaigg` 且可访问 `@pi-agent-hub` scope）执行，或把 6 位 OTP 提供给本会话由我代执行：
+**当前阻塞**：`0.1.0` 处于 npm staged 状态且 `0.0.0-stage` 占位包占着 `latest`，再次 `npm publish 0.1.0` 返回 `E409 Cannot publish over previously staged version "0.1.0"`。
+
+请选择其一：
+
+1. **批准 staged 发布（推荐）**：在 npmjs.com 账号 `lnaigg` 的 staged publishing 列表/邮件确认中批准
+   `@pi-agent-hub/pi-plugin-session-relocate@0.1.0`；生效后校验命令见下。
+2. **告知当时 staged publishing 操作方式**，或提供 OTP 由本会话尝试：先处理 `0.0.0-stage` 占位包/暂存态，再重新发布 `0.1.0`。
+
+（若需重新走 CLI 发布，命令如下）
 
 ```bash
 npm config set registry https://registry.npmjs.org/
@@ -67,7 +83,8 @@ npm view @pi-agent-hub/pi-plugin-session-relocate@0.1.0 version dist.tarball \
   --registry https://registry.npmjs.org/
 ```
 
-预期：`version = '0.1.0'`，tarball 指向 `https://registry.npmjs.org/@pi-agent-hub/pi-plugin-session-relocate/-/pi-plugin-session-relocate-0.1.0.tgz`。
+预期：`version = '0.1.0'`，tarball 指向 `https://registry.npmjs.org/@pi-agent-hub/pi-plugin-session-relocate/-/pi-plugin-session-relocate-0.1.0.tgz`；
+且 `dist-tags.latest` 应指向 `0.1.0`（不再是 `0.0.0-stage`）。
 
 发布成功后需回写：
 - 本文件 §1 / §3 状态改为已发布（记录发布时间、tarball、shasum/integrity）；
