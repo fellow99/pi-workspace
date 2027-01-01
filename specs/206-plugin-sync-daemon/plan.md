@@ -133,3 +133,14 @@ sync-daemon / sync-plugin-pi-web **无代码改动**（本需求为纯迁移 + �
 | npm 固定版与上游源码漂移 | 仓库内开发/测试用同一 registry 版（0.1.7）；升级走独立 chore(release) |
 | token 泄漏 | password 走 secrets.json；daemon 日志纪律不含 token；插件 host.log 前经 redactSecrets 过滤 |
 | 迁移遗漏引用 | 已 grep 核实源码无 `FR-507` / `pi-plugin-pi-desktop` 残留；构建/单测全绿 |
+
+## 9. 编译与 npm 发布（补充，2027-01-01）
+
+> 详细记录见 [`release.md`](./release.md)。
+
+- **包名/版本**：`@pi-agent-hub/pi-plugin-sync-daemon@0.2.0`（插件 id `pi-agent-hub__pi-plugin-sync-daemon`）。
+- **构建**：`tsconfig.json` 自包含 → `dist/`；`prepack: "npm run build"`；`files:["dist"]`；`publishConfig.access: "public"`；`dist/` gitignored。
+- **当前状态**：build/typecheck/test（20/20）/`npm pack --dry-run`（34 files / 31.9 kB）通过；registry 已切 `https://registry.npmjs.org/`；
+  `npm publish --access public` 返回 `EOTP`（账号 `lnaigg` 需 2FA 一次性验证码），**尚未发布**。
+- **待执行**：`npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>`，
+  成功后 `npm view @pi-agent-hub/pi-plugin-sync-daemon@0.2.0 version dist.tarball dist-tags --registry https://registry.npmjs.org/` 校验 `latest=0.2.0` 并回写记录。

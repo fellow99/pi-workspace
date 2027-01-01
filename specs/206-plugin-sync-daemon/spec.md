@@ -102,6 +102,12 @@ daemon 装载 `@pi-agent-hub/sync-plugin-pi-web` 完成采集/下发。
 - **FR-206-014**: 配置生成（字段映射/缺省降级/server 剔除/密码解析）、状态机（启停/重启判定）、退避序列、
   密钥脱敏 MUST 有单测（vitest）。
 
+### 3.6 打包与 npm 发布
+- **FR-206-019**: 包 MUST 为 `@pi-agent-hub/pi-plugin-sync-daemon@0.2.0`，`npm run build`（`tsc -p tsconfig.json`）
+  输出 `dist/{node,ui,config,supervisor,host-api,redact}.js` + `.d.ts`/sourcemap；`prepack` MUST 先构建；`files: ["dist"]`、
+  `publishConfig.access: "public"`；`dist/` / `node_modules/` / `package-lock.json` MUST gitignore。
+- **FR-206-020**: 发布目标 MUST 为 `https://registry.npmjs.org/`；构建/测试/发布状态与命令 MUST 回写 [`release.md`](./release.md)。
+
 ## 4. 关键实体
 | 实体 | 说明 |
 |---|---|

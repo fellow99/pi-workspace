@@ -14,8 +14,16 @@
 - [x] T10 源工程清理（pi-agent-hub）：移除 `packages/pi-plugin-pi-desktop/`、`specs/507-plugin-pi-desktop/`，清理 `AGENTS.md` 引用、刷新 `pnpm-lock.yaml`
 - [x] T11 提交（git-commit 技能：Conventional Commits）：pi-workspace `feat(plugin)` + `docs(specs)`；pi-agent-hub `chore`
 
+## T12 npm 编译与发布（@pi-agent-hub/pi-plugin-sync-daemon@0.2.0）
+
+- [x] T12-1 `package.json` 增加 `prepack: "npm run build"`（发布前自动 tsc → `dist/`）
+- [x] T12-2 本地验证：`npm run build` / `npm run typecheck` / `npm test`（20/20）/ `npm pack --dry-run`（34 files / 31.9 kB）
+- [x] T12-3 registry 切换到 `https://registry.npmjs.org/` 并核实；发布记录写入 [`release.md`](./release.md)
+- [ ] T12-4 `npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>`（**阻塞：账号 `lnaigg` 需 2FA OTP，待用户提供或自行执行**）
+- [ ] T12-5 发布成功后 `npm view @pi-agent-hub/pi-plugin-sync-daemon@0.2.0 version dist.tarball dist-tags` 校验 `latest=0.2.0` 并回写 `release.md` / README / spec 状态
+
 ## 备注
 - 本次为**纯迁移 + 改名 + 自包含化**，同步业务逻辑无变更（sync-daemon@0.1.7 + sync-plugin-pi-web@0.1.7）；
-- npm 发布（`@pi-agent-hub/pi-plugin-sync-daemon@0.2.0`）未执行，留待后续需求；
+- ~~npm 发布（`@pi-agent-hub/pi-plugin-sync-daemon@0.2.0`）未执行，留待后续需求~~ → 本轮已补做（见 T12，当前阻塞在 npm OTP）；
 - E2E（Docker hub）源工程 507 阶段已验证，本次不重跑；
 - 两仓库均留在 `main` 分支（不改动分支）。

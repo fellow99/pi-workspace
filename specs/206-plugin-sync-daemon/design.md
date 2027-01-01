@@ -66,6 +66,6 @@
 
 - **插件 id / 数据目录变更**：`pi-agent-hub__pi-plugin-pi-desktop` → `pi-agent-hub__pi-plugin-sync-daemon`。
   旧安装设置不自动迁移，升级后需重填（README 已注明）。
-- **npm 发布**：本次为源码迁移，未执行 npm 发布（`@pi-agent-hub/pi-plugin-sync-daemon@0.2.0` 尚未发布）；
-  发布与否留待后续需求（如需，补 `release.md`）。
+- **npm 发布**：迁移阶段未执行；后续需求已补做构建/发布准备，当前 build/typecheck/test（20/20）通过、
+  `npm publish --access public` 返回 `EOTP`（等待用户 OTP），状态与命令见 [`release.md`](./release.md)。
 - **pi-agent-hub 侧**：移除包与规范后，`pnpm-lock.yaml` 需刷新（删 importer 条目），`AGENTS.md` 删相关行。
