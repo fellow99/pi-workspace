@@ -26,10 +26,9 @@
 - [x] T2-7 `lib/i18n/messages/{en,zh-CN,zh-TW,ko}.ts`：`plugins.*` 键
 - [x] T2-8 生成补丁到 `patches/v0.21.0/0001-plugin-platform.patch` 并登记 `P014-1`
 
-## T3 四端接线
+## T3 三端接线
 
 - [x] T3-1 desktop：`src/main/plugin-host-service.ts` + `index.ts` 启停 + `package.json` 依赖
-- [x] T3-2 hos：`src-main/` 同构接线
 - [x] T3-3 ark：node 引导脚本启动宿主 + ArkTS native bridge 回调
 - [x] T3-4 android：node 引导脚本启动宿主 + Kotlin native bridge 回调
 
@@ -45,7 +44,7 @@
 ## T6 各工程规格
 
 - [x] T6-1 父工程 `specs/014-plugin-platform/`
-- [x] T6-2 pi-desktop / hos / ark / android 的 `specs/014-plugin-platform/`
+- [x] T6-2 pi-desktop / ark / android 的 `specs/014-plugin-platform/`
 
 ## T7 验证
 
@@ -60,6 +59,6 @@
 
 - [x] T8-1 `PluginHostAPI.piwebBaseUrl`：inprocess 随 host 对象；isolated 经 `GatewayWorkerBoot` 握手注入；契约类型 + 双模式等价断言（TC-I001/003 增补）
 - [x] T8-2 `host.spawn.node`：契约类型（`PluginSpawnApi`/`PluginSpawnedProcess`）、新权限 `spawn.node`、inprocess 与 isolated 双侧接线、宿主跟踪 + 停用 kill（TC-016/016b/017/018）
-- [x] T8-3 desktop / hos 接线：utilityProcess wrapper 执行器（生成式脚本、退出即删）；ark/android 不注入 → `capability_unavailable`
+- [x] T8-3 desktop 接线：utilityProcess wrapper 执行器（生成式脚本、退出即删）；ark/android 不注入 → `capability_unavailable`
 - [x] T8-4 R2 真机 spike：Electron 43.7.9 验证 `ELECTRON_RUN_AS_NODE` 退路 → 结论「不可用（Electron 28 起移除）」写入 `docs/014-插件机制.md` §5.3.1 与 plugin-host README §4
 - [x] T8-5 文档回写：`docs/014-插件机制.md`（宿主 API 示例按 as-built 校正 + 新增 §5.3.1）、plugin-host README、spec §2/§4/§8

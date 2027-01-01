@@ -1,8 +1,8 @@
 # 013 — 品牌化（branding）跨工程技术方案
 
-> **Module:** 013-branding ｜ **Status:** Implemented（Desktop / HOS / Android）；Partial（Ark） ｜ **Last Updated:** 2026-10-31
+> **Module:** 013-branding ｜ **Status:** Implemented（Desktop / Android）；Partial（Ark） ｜ **Last Updated:** 2026-10-31
 > **对应规格:** [`spec.md`](./spec.md)（FR-013-001 … FR-013-023）
-> **父/子分工:** 本文写四版共同的物料/替换/校验策略与各版落点；具体脚本与资源清单见子工程 `013-branding/plan.md`。
+> **父/子分工:** 本文写三版共同的物料/替换/校验策略与各版落点；具体脚本与资源清单见子工程 `013-branding/plan.md`。
 
 ---
 
@@ -22,7 +22,6 @@
 | 工程 | 工具 | 说明 |
 |---|---|---|
 | Desktop | Node + `brand-assets.mjs`（ffmpeg/Pillow 可选） | 文案替换、web 图标、`resources/*` |
-| HOS | Node + Pillow / ffmpeg | `AppScope` 图标、overlay 字形、pi-dist 文案 |
 | Ark | Node + ffmpeg 7.1 | 图标生成；无 SVG 光栅化器 |
 | Android | Node + Python/Pillow | 五密度/adaptive 图标、载荷文案/图标 |
 
@@ -94,14 +93,7 @@
 - 运行时：`PI_WEB_APP_NAME` / `PI_WEB_SKIP_VERSION_CHECK`。
 - 终检：`pi-dist` 0 残留；`index.html` / `login.html` 含 `Pi Desktop`；技术标识符计数不变。
 
-### 4.2 HOS
-
-- `scripts/brand-assets.mjs`：`AppScope` 的 `app_icon` / `icon` / `startIcon`，`runtime-overlays` 的 `electron_white.png`。
-- `collect-pi` / `prepare-next` 内对 pi-dist 文案/Logo/web 图标做替换。
-- 运行时开关同 Desktop。
-- 真机：图标槽位、启动页、首屏、PWA 名。
-
-### 4.3 Ark
+### 4.2 Ark
 
 - `scripts/brand-assets.mjs`：`app_icon`（1024² rgb24）、`icon`（1024² rgb24）、`startIcon`（512² rgba）；ffmpeg，`--check` 幂等。
 - `assemble-payload.mjs#applyWebBranding`：pi-web 副本文案替换（内容判定，31 文件/1011 处）。
@@ -109,7 +101,7 @@
 - **未闭合**：页面 Logo（无 SVG 光栅化器）、应用名 `Pi Desktop Ark`、首屏标记。
 - 建议方案：在副本中把 `<img src>` 指向 `/icons/logo.svg` 并复制 SVG；产品定名后统一 `string.json`。
 
-### 4.4 Android
+### 4.3 Android
 
 - `scripts/generate-icons.mjs`：五密度 legacy/round/adaptive 前景 + 背景色 + `mipmap-anydpi-v26`。
 - `scripts/brand-assets.mjs`：载荷文案/Logo/favicon/PWA。
@@ -134,11 +126,11 @@
 
 ## 6. 测试考量
 
-- 正向：四版生成/替换后检查图标、文案、Logo。
+- 正向：三版生成/替换后检查图标、文案、Logo。
 - 负向：物料缺失、尺寸/透明度不符、残留注入。
 - 幂等：连续两次生成字节一致。
 - 回归：启动、会话、对话、工具、文件上传、Git。
-- 真机：四版首屏与应用列表图标。
+- 真机：三版首屏与应用列表图标。
 
 ---
 
@@ -146,8 +138,8 @@
 
 | 文件 | 工程 | 作用 |
 |---|---|---|
-| `scripts/brand-assets.mjs` | Desktop / HOS / Ark | 图标/文案品牌化 |
-| `scripts/collect-pi.mjs` / `prepare-next.mjs` | Desktop / HOS | 调用品牌化 |
+| `scripts/brand-assets.mjs` | Desktop / Ark | 图标/文案品牌化 |
+| `scripts/collect-pi.mjs` / `prepare-next.mjs` | Desktop | 调用品牌化 |
 | `scripts/generate-icons.mjs` | Android | 五密度/adaptive 图标 |
 | `scripts/assemble-payload.mjs` | Ark / Android | 载荷品牌化 + 组装 |
 | `resources/` / `AppScope` / `res/mipmap-*` | 各版 | 图标落点 |
@@ -162,6 +154,6 @@
 |---|---|
 | FR-013-001–005 | 文案/运行时开关/技术标识符 |
 | FR-013-006–011 | 物料校验 + 图标映射 |
-| FR-013-012–015 | 四版落点 |
+| FR-013-012–015 | 三版落点 |
 | FR-013-016–018 | Ark 未闭合项 |
 | FR-013-019–023 | 终检 / 回归 / 不变版本 |

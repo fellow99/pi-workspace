@@ -1,9 +1,9 @@
 # 014 — 插件机制（plugin-platform）功能规格
 
 > **需求编号:** 014-plugin-platform · **需求名称:** 插件机制
-> **Status:** Implemented（P1 契约 + desktop 端到端；移动三端适配已实现，构建验证见 §8）
+> **Status:** Implemented（P1 契约 + desktop 端到端；移动两端适配已实现，构建验证见 §8）
 > **设计依据（权威）:** 父工程 [`../../docs/014-插件机制.md`](../../docs/014-插件机制.md)（方案 C：pi-web 单一通用补丁 + 壳私有 Node 宿主 + marker 路由）
-> **涉及工程:** 父工程 / pi-desktop / pi-desktop-hos / pi-desktop-ark / pi-desktop-android
+> **涉及工程:** 父工程 / pi-desktop / pi-desktop-ark / pi-desktop-android
 > **编号说明:** 父工程 `0XX` = 公共模块，本需求为**跨工程公共模块**，故用 `014`；各子工程同名目录记录本端落点与验证状态。
 
 ---
@@ -29,7 +29,7 @@
 - 契约 v1：manifest schema、`PluginHostAPI`、UI 模块 API、网关协议、权限枚举。
 - 共享宿主包 `@fellow99/pi-desktop-plugin-host`（manifest/config/registry/installer/host/gateway/logs）。
 - pi-web 补丁 `P014-1`：`/api/plugins/**` 路由、插件注册表、面板标签页槽、设置分区**注册表化**、声明式设置表单、i18n ×4。
-- 四端接线：desktop/hos（Electron 主进程，支持 isolated）、ark/android（进程内 Node，仅 inprocess）。
+- 三端接线：desktop（Electron 主进程，支持 isolated）、ark/android（进程内 Node，仅 inprocess）。
 - 一个示例插件 `hello-plugin`（随 desktop 仓库 `packages/`，不入产品包）。
 - 介绍文档更新：`README.md`、`README_zh.md`、`pi-desktop-website/index.html`、`index_zh.html`。
 
@@ -73,7 +73,7 @@
 ### 2.3 运行模式（进程内 / 独立进程）
 
 - **FR-014-020** 两种模式 MUST 都支持，且**插件代码逐字相同**（宿主 API 为代理对象）。
-- **FR-014-021** desktop / hos（Electron）MUST 支持 `isolated`（`utilityProcess.fork`，退路 `fork(process.execPath, {env:{ELECTRON_RUN_AS_NODE:'1'}})`）。
+- **FR-014-021** desktop（Electron）MUST 支持 `isolated`（`utilityProcess.fork`，退路 `fork(process.execPath, {env:{ELECTRON_RUN_AS_NODE:'1'}})`）。
 - **FR-014-022** ark / android MUST 只支持 `inprocess`；遇到 `runtime: "isolated"` MUST 降级并记 WARN。
 - **FR-014-023** `runtime: "auto"`（默认）→ 支持则 isolated，否则 inprocess。
 - **FR-014-024** `isolated` 模式下，网关 MUST 按 manifest `permissions` 白名单拒绝未申报的 `method`，返回 `permission_denied` 并记 WARN。
@@ -99,7 +99,7 @@
 
 ### 2.6 配置持久化
 
-- **FR-014-050** 配置根：desktop/hos = `~/.pi-desktop/`；ark = `<context.filesDir>/pi-desktop/`；android = `<filesDir>/pi-desktop/`。
+- **FR-014-050** 配置根：desktop = `~/.pi-desktop/`；ark = `<context.filesDir>/pi-desktop/`；android = `<filesDir>/pi-desktop/`。
 - **FR-014-051** 布局：`plugins.json`（安装注册表）、`plugins/<id>/config.json`、`plugins/<id>/secrets.json`、`plugins/<id>/data/`、`plugins-logs/<id>.log`。
 - **FR-014-052** 写入 MUST 单一写入者（宿主）+ 原子（临时文件 + rename）+ `0o600`。
 - **FR-014-053** `config.json` 形状 `{schemaVersion, updatedAt, values{}}`；值 MUST 按 `fields` 的 type 校验，未知 key 丢弃 + WARN；单文件 ≤ 512 KiB。
@@ -124,7 +124,7 @@
 - **NFR-014-003 安全**：插件等同本机代码执行；isolated 下网关硬拒未申报能力；日志 MUST 脱敏（token/password/*secret*）。
 - **NFR-014-004 稳健**：任一插件异常不得拖垮宿主或主进程；配置损坏按「无配置」处理（WARN，不抛）。
 - **NFR-014-005 体积**：宿主包 ≤ 400 KB（编译后，不含依赖）；pi-web 补丁 ≤ 1800 行（当前 1687 行）。
-- **NFR-014-006 四端同构**：契约单源；端差异只在适配层（native bridge / runtime 支持）。
+- **NFR-014-006 三端同构**：契约单源；端差异只在适配层（native bridge / runtime 支持）。
 
 ---
 
@@ -160,8 +160,8 @@
 ## 6. 依赖
 
 - pi-web **v0.21.0**（补丁基线）、pi **v1.8.0**。
-- `@fellow99/pi-desktop-plugin-host`（本需求新建，位于 `pi-desktop/packages/plugin-host/`，四端以 `file:` 兄弟路径依赖，与既有「兄弟目录强依赖」策略一致）。
-- Electron 43.7.9（desktop）/ 37.2.3（hos）提供 `utilityProcess`；ark/android 只有进程内 Node。
+- `@fellow99/pi-desktop-plugin-host`（本需求新建，位于 `pi-desktop/packages/plugin-host/`，三端以 `file:` 兄弟路径依赖，与既有「兄弟目录强依赖」策略一致）。
+- Electron 43.7.9（desktop）提供 `utilityProcess`；ark/android 只有进程内 Node。
 
 ## 7. 假设与约束
 
@@ -176,8 +176,7 @@
 | 契约 v1 + 宿主包 + 网关 | ✅ 实现 + **54 个单测**（isolated 传输探测、权限硬拒、密钥隔离、事件 64 KiB 降级、mtime 缓存、realpath 越界拒绝） |
 | pi-web 补丁 P014-1 | ✅ 生成并验证（apply → 往返 → build → 回退） |
 | desktop 接线 | ✅ 实现 + 类型检查 + 构建 |
-| hos 接线 | ✅ 代码同构 + `collect-app` 投放宿主文件与包；HAP 构建需重装载荷 ⬜ |
 | ark / android 接线 | ✅ 适配层代码 + `assemble-payload` 投放宿主包；APK/HAP 构建需重装载荷 ⬜ |
 | 功能测试（Windows x64 本机） | ✅ **80/80 通过**：单元 56 + 集成 18（HTTP）+ UI 6（Playwright 真实浏览器）；证据 `pi-desktop/logs/20261210-1/`（`logs/` 为仓库忽略目录，本地留存） |
-| 反向需求增补（20261211）：`host.piwebBaseUrl` + `host.spawn.node` | ✅ 已实现：单测 60/60（新增 TC-016/016b/017/018 双模式等价、权限硬拒、未注入降级）+ desktop/hos 接线（utilityProcess wrapper 执行器）+ R2 真机 spike 结论（ELECTRON_RUN_AS_NODE 在 Electron 43.7.9 失效，已文档化并改走 spawn 注入） |
-| 打包态 / Electron `utilityProcess` 真分支 / 移动三端 | ⬜ 待安排（本会话自身即 pi-desktop，无法启动第二实例） |
+| 反向需求增补（20261211）：`host.piwebBaseUrl` + `host.spawn.node` | ✅ 已实现：单测 60/60（新增 TC-016/016b/017/018 双模式等价、权限硬拒、未注入降级）+ desktop 接线（utilityProcess wrapper 执行器）+ R2 真机 spike 结论（ELECTRON_RUN_AS_NODE 在 Electron 43.7.9 失效，已文档化并改走 spawn 注入） |
+| 打包态 / Electron `utilityProcess` 真分支 / 移动两端 | ⬜ 待安排（本会话自身即 pi-desktop，无法启动第二实例） |

@@ -3,8 +3,8 @@
 > **Module:** building-workflow ｜ **Status:** Implemented（Desktop / Android） ｜ **Last Updated:** 2026-10-31
 > **上游基线:** `pi` v1.2.0 / `pi-web` v0.12.1
 > **适用范围:** **`pi-desktop`** 与 **`pi-desktop-android`**。
-> **不适用:** **鸿蒙工程暂无此模块** —— `pi-desktop-hos` / `pi-desktop-ark` 使用各自本地 hvigor 构建
-> （`collect-runtime` / `assemble-payload` / 签名 / 真机），不建 `012`，其构建说明见子工程 `docs/` 与 `specs/`。
+> **不适用:** **鸿蒙工程暂无此模块** —— `pi-desktop-ark` 使用本地 hvigor 构建
+> （`assemble-payload` / 签名 / 真机），不建 `012`，其构建说明见子工程 `docs/` 与 `specs/`。
 > **父/子分工:** 本文写跨工程构建要求；具体命令、脚本、workflow 写在子工程 `012-building-workflow/`。
 
 ---
@@ -38,7 +38,7 @@
 
 **不包含**
 
-- 鸿蒙两版的构建（本模块不适用）。
+- 鸿蒙版（ark）的构建（本模块不适用）。
 - 运行时包本身的构建（由 `ohos-node-bridge` / `aosp-node-runtime` 仓库负责）。
 - 应用商店上架流程（子工程 107）。
 - 代码签名证书的申请与保管。

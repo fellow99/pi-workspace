@@ -3,7 +3,7 @@
 > **层级：** 父工程 · 技术方案
 > **对应规格：** [overall-spec.md](./overall-spec.md)（`FR-000-*` / `NFR-000-*`）
 > **版本：** v0.12.1 基线 ｜ **最后更新：** 2026-10-31
-> **说明：** 本文写“四版共同怎么做”；单版实现细节见各子工程 `overall-plan.md` 与模块 `plan.md`。
+> **说明：** 本文写“三版共同怎么做”；单版实现细节见各子工程 `overall-plan.md` 与模块 `plan.md`。
 
 ---
 
@@ -14,7 +14,6 @@
 | 形态 | 运行时 | Node | 渲染 | 产物 |
 |---|---|---|---|---|
 | Desktop | Electron 43.7.9 | 24.21.0 | Chromium 150 | Win/mac/Linux 安装包 |
-| HOS | Electron-on-HarmonyOS 37.2.3 | 22.17.0 | Chromium 138 | HAP |
 | Ark | ArkTS + ArkWeb + node-bridge 0.1.0 | 24.2.0 | 系统 ArkWeb | HAP |
 | Android | Kotlin + WebView + node-bridge 0.2.0 | 24.22.1 | 系统 WebView | APK |
 
@@ -27,12 +26,12 @@
 
 ### 1.3 仓库布局约束
 
-四个子工程构建脚本按“父目录的兄弟目录”解析上游与物料：
+三个子工程构建脚本按“父目录的兄弟目录”解析上游与物料：
 
 ```
 pi-workspace/
-├── pi/ pi-web/ assets/ harmonypc-electron/
-├── pi-desktop/ pi-desktop-hos/ pi-desktop-ark/ pi-desktop-android/
+├── pi/ pi-web/ assets/
+├── pi-desktop/ pi-desktop-ark/ pi-desktop-android/
 ```
 
 因此**不能单独 clone 某个壳**，也不能改目录名；CI 必须把上游 clone 到同级。
@@ -82,15 +81,6 @@ pi-workspace/
 4. 托盘、通知、生命周期、更新检查。
 5. Forge 打包 + Fuses；CI 三平台；Release 半自动更新。
 
-#### HOS（Electron on HarmonyOS）
-
-1. `collect-runtime` 从 `../harmony*` 取 v37 运行时、SO、Chromium 资源；prune + overlay。
-2. `prepare-next` 用 Node 22.17 构建；`smoke-node22` 门禁。
-3. `collect-pi` 组装 tar + marker；`collect-app` 投放到 `resfile`。
-4. Electron 主进程内 `require` Next；`0.0.0.0` 随机端口 + 密码 + Cookie 注入。
-5. 纯 JS `bash`/`find`/`grep` 顶替；选择器补丁；`013` 品牌化。
-6. hvigor 构建 + 签名 + 真机；`011` 版本收敛。
-
 #### Ark（HarmonyOS）
 
 1. `assemble-payload` 组装 `pi-web.tar.gz`（含 6 补丁、扩展、jitless、config）。
@@ -131,7 +121,6 @@ pi-workspace/
 | 版别 | 方案 | 关键点 |
 |---|---|---|
 | Desktop | 随机密码 + Basic + Cookie | 覆盖 `/api/*` 与 SSE；导航 Cookie |
-| HOS | 随机密码 + HMAC Cookie | 局域网绑定；Cookie 覆盖所有请求 |
 | Ark/Android | loopback 免密 | 只绑 127.0.0.1；同进程 |
 
 ### 4.4 失败可见
@@ -152,7 +141,6 @@ pi-workspace/
 | 工程 | 门禁 |
 |---|---|
 | Desktop | `typecheck` + `smoke-desktop` 四项 + 原生依赖完整性 |
-| HOS | `smoke-node22` 0 FAIL + collect-runtime 守卫 + 补丁可逆 |
 | Ark | 载荷 tar 校验 + 补丁可逆 + HAP 编译 + 真机 |
 | Android | `verify-runtime` + `compliance-check` + Gradle + 真机/CI |
 
@@ -177,19 +165,7 @@ npm ci
 → GitHub Release（tag v*）
 ```
 
-### 5.2 HOS
-
-```
-collect-runtime（v37 → electron/web_engine/SO/Chromium + prune + overlay）
-→ prepare-next（Node 22.17 构建）
-→ smoke-node22
-→ collect-pi（tar + marker）
-→ collect-app（resfile）
-→ hvigor + 签名
-→ 真机安装/验证
-```
-
-### 5.3 Ark
+### 5.2 Ark
 
 ```
 assemble-payload（pi-web 产物 + 6 补丁 + extensions + jitless + config + 品牌化）
@@ -198,7 +174,7 @@ assemble-payload（pi-web 产物 + 6 补丁 + extensions + jitless + config + �
 → 真机安装/验证
 ```
 
-### 5.4 Android
+### 5.3 Android
 
 ```
 assemble-payload（pi-web 产物 + 6 补丁 + 8 扩展 + jitless + config + 品牌化）
@@ -207,7 +183,7 @@ assemble-payload（pi-web 产物 + 6 补丁 + 8 扩展 + jitless + config + 品�
 → GitHub Release（tag v*）
 ```
 
-### 5.5 产物与证据
+### 5.4 产物与证据
 
 - 产物：安装包 / HAP / APK + `.sha256`。
 - 证据：workflow run id、Release URL、HAP/APK 哈希、真机设备与时间。
@@ -223,7 +199,7 @@ assemble-payload（pi-web 产物 + 6 补丁 + 8 扩展 + jitless + config + 品�
 |---|---|---|
 | L0 静态 | 类型检查、lint、配置一致性 | CI / 本地 |
 | L1 单元/脚本 | 载荷组装、裁剪、补丁可逆、品牌生成 | 子工程 `scripts` + `test-cases.md` |
-| L2 冒烟 | 服务启动、HTTP、SSE、agent 创建 | `smoke-desktop` / `smoke-node22` / devtest |
+| L2 冒烟 | 服务启动、HTTP、SSE、agent 创建 | `smoke-desktop` / devtest |
 | L3 打包态 | 安装包启动、首屏、会话、对话 | 桌面 / 移动真机 |
 | L4 真机矩阵 | 设备形态、权限、选择器、外链、通知 | 各子工程真机记录 |
 
@@ -262,20 +238,20 @@ assemble-payload（pi-web 产物 + 6 补丁 + 8 扩展 + jitless + config + 品�
 
 ## 8. 模块映射（父 → 子）
 
-| 父工程 | Desktop | HOS | Ark | Android |
-|---|---|---|---|---|
-| `011` | `011-version-0.12.1` | `011-version-0.11.1` / `0.12.1` | `011-version-0.12.1` | `011-version-0.12.1` |
-| `012` | `012-building-workflow` | —（鸿蒙暂无） | —（鸿蒙暂无） | `012-building-workflow` |
-| `013` | `013-branding` | `013-branding` | `013-branding` | `013-branding` |
-| 101 | `101-host` | `101-host` | `101-runtime-integration-*` | `101-runtime-integration-*` |
-| 102 | `102-artifact-bootstrap` | 待生成 | `102-payload-pipeline-*` | `102-payload-pipeline-*` |
-| 103 | `103-window` | 待生成 | `103-arkweb-shell-*` | `103-webview-shell-*` |
-| 104 | `104-preload` | 待生成 | `104-host-capabilities-*` | `104-host-capabilities-*` |
-| 105 | —（并入 101） | —（并入 101） | `105-auth-loopback-*` | `105-auth-loopback-*` |
-| 106 | —（系统工具） | `106-harmony-js-tools` | `106-tools-extensions-*` | `106-tools-extensions-*` |
-| 107 | —（并入构建/安全） | —（合规文档在 docs） | `107-compliance-*` | `107-compliance-*` |
-| 108+ | `108-tray`…`113-release-update` | `108-signing-identity` | `108-jitless` | — |
-| 2XX | `201-plugin-runtime` | `203` / `204` | `204` | —（并入 106） |
+| 父工程 | Desktop | Ark | Android |
+|---|---|---|---|
+| `011` | `011-version-0.12.1` | `011-version-0.12.1` | `011-version-0.12.1` |
+| `012` | `012-building-workflow` | —（鸿蒙暂无） | `012-building-workflow` |
+| `013` | `013-branding` | `013-branding` | `013-branding` |
+| 101 | `101-host` | `101-runtime-integration-*` | `101-runtime-integration-*` |
+| 102 | `102-artifact-bootstrap` | `102-payload-pipeline-*` | `102-payload-pipeline-*` |
+| 103 | `103-window` | `103-arkweb-shell-*` | `103-webview-shell-*` |
+| 104 | `104-preload` | `104-host-capabilities-*` | `104-host-capabilities-*` |
+| 105 | —（并入 101） | `105-auth-loopback-*` | `105-auth-loopback-*` |
+| 106 | —（系统工具） | `106-tools-extensions-*` | `106-tools-extensions-*` |
+| 107 | —（并入构建/安全） | `107-compliance-*` | `107-compliance-*` |
+| 108+ | `108-tray`…`113-release-update` | `108-jitless` | — |
+| 2XX | `201-plugin-runtime` | `204` | —（并入 106） |
 
 > `—` 表示该工程将职责并入其它模块或以文档/脚本承担；不强制为对齐而虚构模块。
 
@@ -299,7 +275,6 @@ assemble-payload（pi-web 产物 + 6 补丁 + 8 扩展 + jitless + config + 品�
 |---|---|---|---|
 | Q1 | Ark 应用名是否统一为 `Pi Desktop` | 品牌一致性 | 产品定名；更新 `string.json` + 013 |
 | Q2 | Ark 页面 Logo 的 SVG 接入方案 | 品牌完整性 | 副本引用 `/icons/logo.svg` 或引入光栅化器 |
-| Q3 | HOS 缺失的项目级 specs 文档 | 文档完整性 | ✅ 2026-10-31 已补齐（`pi-desktop-hos/specs/` 的 constitution/ARCHITECTURE/TECH/STRUCTURE/overall-*） |
-| Q4 | Android 是否独立 204/205/206 插件模块 | 编号对齐 | 视后续拆分需要；当前并入 106 |
-| Q5 | Desktop `201-plugin-runtime` 是否要做 | 可选功能 | 产品决策；未决策前保持 ⬜ |
-| Q6 | 鸿蒙两版是否引入 GitHub Actions 构建 | 可复现/发布 | 当前本地构建；如引入再评估 012 适用性 |
+| Q3 | Android 是否独立 204/205/206 插件模块 | 编号对齐 | 视后续拆分需要；当前并入 106 |
+| Q4 | Desktop `201-plugin-runtime` 是否要做 | 可选功能 | 产品决策；未决策前保持 ⬜ |
+| Q5 | 鸿蒙版（ark）是否引入 GitHub Actions 构建 | 可复现/发布 | 当前本地构建；如引入再评估 012 适用性 |

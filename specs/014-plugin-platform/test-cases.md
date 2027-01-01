@@ -19,7 +19,7 @@
 | TC-U011 | registry 增删改 | 原子写；`purge` 删目录，默认保留 |
 | TC-U012 | 网关权限过滤（isolated，未申报 `native.dialog`） | `permission_denied` |
 | TC-U013 | 网关协议编解码 | `invoke/result/error/event` 往返一致 |
-| TC-U014 | 配置根四端解析 | desktop/hos=`~/.pi-desktop`；ark/android=`<filesDir>/pi-desktop`；env 覆盖生效 |
+| TC-U014 | 配置根三端解析 | desktop=`~/.pi-desktop`；ark/android=`<filesDir>/pi-desktop`；env 覆盖生效 |
 
 ## B. 集成（脚本，本机）
 
@@ -52,4 +52,4 @@
 | TC-F005 | isolated 下权限硬拒（调用未申报 `native.dialog`） |
 | TC-F006 | 手机端（手机布局）设置分区三级导航正常 |
 | TC-F007 | 卸载（保留/清空）与禁用三部分同消 |
-| TC-F008 | 四端一致（desktop/hos/ark/android） |
+| TC-F008 | 三端一致（desktop/ark/android） |

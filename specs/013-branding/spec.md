@@ -1,17 +1,17 @@
 # 013 — 品牌化（branding）跨工程功能规格
 
-> **Module:** branding ｜ **Status:** Implemented（Desktop / HOS / Android）；Partial（Ark） ｜ **Last Updated:** 2026-11-14（R2）
+> **Module:** branding ｜ **Status:** Implemented（Desktop / Android）；Partial（Ark） ｜ **Last Updated:** 2026-11-14（R2）
 > **上游基线:** `pi` v1.2.0 / `pi-web` v0.12.1
-> **适用范围:** 四个子工程；**每个子工程都必须有 `013-branding/`**
+> **适用范围:** 三个子工程；**每个子工程都必须有 `013-branding/`**
 > **物料唯一来源:** 父工程 [`assets/`](../../assets/)（`logo.svg` / `logo.png` / `logo-1024-with-bg.png` / `logo.ico` / `logo.icns`）
-> **父/子分工:** 本文写统一品牌口径与四版落点；脚本、资源位、验收证据写在子工程 `013-branding/`。
+> **父/子分工:** 本文写统一品牌口径与三版落点；脚本、资源位、验收证据写在子工程 `013-branding/`。
 
 ---
 
 ## R2 — 包名变更（013-branding-r2）
 
 > **需求编号:** `013-branding-r2` ｜ **需求名称:** 包名修改 ｜ **Git 分支:** 不改动 ｜ **日期:** 2026-11-14
-> **适用范围:** `pi-desktop-android` / `pi-desktop-hos` / `pi-desktop-ark`
+> **适用范围:** `pi-desktop-android` / `pi-desktop-ark`
 > **性质:** 按**产品决策**对技术标识符（包名 / bundleName）做一次性变更；**覆盖**本规格第 §1.1 / §1.3 / FR-013-004 / FR-013-022 中「不改包名」的表述。版本号不变。
 
 ### R2.1 新包名
@@ -19,19 +19,18 @@
 | 子工程 | 旧包名 / bundleName | 新包名 / bundleName |
 |---|---|---|
 | `pi-desktop-android` | `top.fellow99.pi.PiDesktopAndroid` | `top.fellow99.pi.PiDesktopAndroid` |
-| `pi-desktop-hos` | `top.fellow99.pi.PiDesktopHos` | `top.fellow99.pi.PiDesktopHos` |
 | `pi-desktop-ark` | `top.fellow99.pi.PiDesktopArk` | `top.fellow99.pi.PiDesktopArk` |
 
 ### R2.2 影响面
 
 - **Android**：`namespace` / `applicationId` 随之变更；源码包目录 `app/src/main/java/{org→top}/fellow99/pi/PiDesktopAndroid/` 迁移，8 个 `.kt` 的 `package` 声明与内部 `import` 同步更新。
-- **HOS / ARK**：仅变更 `AppScope/app.json5` 的 `bundleName`；HOS 另需同步内部自引用的 `shortcuts_config.json`（`electron` 与 `runtime-overlays/electron` 两处）及 `web_engine/src/main/ets/adapter/*.ets` 4 处 `bundleName` 常量。
-- **规格**：本父规格与三子工程 `specs/013-branding` 同步回写。
+- **ARK**：仅变更 `AppScope/app.json5` 的 `bundleName`。
+- **规格**：本父规格与两子工程 `specs/013-branding` 同步回写。
 
 ### R2.3 约束
 
 - 仅改包名 / bundleName；**不做**其他技术标识符（`pi-web:*`、`PI_WEB_*`、`pi_web_session`、API 路由等）变更。
-- **不改版本号**；三版版本号/versionCode 维持现状。
+- **不改版本号**；两版版本号/versionCode 维持现状。
 - 改动后各子工程**编译构建验证**，确保产物可安装运行。
 
 ---
@@ -40,7 +39,7 @@
 
 ### 1.1 目的
 
-四个版别交付给用户的是**同一个产品 Pi Desktop**，不是“上游 Pi Web 的四个壳”。品牌化要保证：
+三个版别交付给用户的是**同一个产品 Pi Desktop**，不是“上游 Pi Web 的三个壳”。品牌化要保证：
 
 - 应用名、窗口标题、页面标题、PWA 名一致；
 - 应用图标、启动图标、托盘/状态栏、favicon、PWA 图标、页面 Logo 来自同一物料；
@@ -51,7 +50,7 @@
 ### 1.2 解决的问题
 
 - 用户看到上游 `Pi Web` 品牌，无法区分产品与上游。
-- 四版图标来源不一，出现占位图/旧图/尺寸不符。
+- 三版图标来源不一，出现占位图/旧图/尺寸不符。
 - 手工拷贝不可复现；换物料不生效、缺物料不报错。
 - 品牌化误改技术标识符，破坏兼容/用户数据。
 - 版本检测指向上游 `pi-web`，给用户错误更新提示。
@@ -65,7 +64,7 @@
 - 物料硬校验：存在、尺寸、透明度、幂等。
 - 运行时开关：`PI_WEB_APP_NAME`、`PI_WEB_SKIP_VERSION_CHECK`。
 - 构建期终检：0 残留、技术标识符计数不变。
-- 四版文档与能力清单回写。
+- 三版文档与能力清单回写。
 
 **不包含**
 
@@ -82,7 +81,7 @@
 - 作为用户，我在任务栏/桌面/应用列表/浏览器标签看到的是 **Pi Desktop**。
 - 作为用户，我在登录页、空会话、侧栏看到统一 Logo，而不是上游图标。
 - 作为用户，我不会看到“pi-web 有新版本”的错误提示，但能看到当前版本。
-- 作为维护者，我换 `assets/` 物料并重跑流水线，四版全链更新。
+- 作为维护者，我换 `assets/` 物料并重跑流水线，三版全链更新。
 - 作为维护者，物料缺失或透明通道不符时构建立即失败。
 - 作为审核者，我能用脚本证明产物中用户可见 `Pi Web` 为 0、技术标识符未变。
 
@@ -92,7 +91,7 @@
 
 ### 3.1 品牌名与文案
 
-- **FR-013-001**（MUST）：四版用户可见主品牌名必须为 **Pi Desktop**；允许渠道后缀（如 Ark），但 UI 主名必须一致。
+- **FR-013-001**（MUST）：三版用户可见主品牌名必须为 **Pi Desktop**；允许渠道后缀（如 Ark），但 UI 主名必须一致。
 - **FR-013-002**（MUST）：用户可见 `Pi Web` 必须清零；覆盖页面元数据、登录页、hero、侧栏、`document.title`、离线页、PWA manifest、i18n 品牌串、无障碍标签。
 - **FR-013-003**（MUST）：改名必须落在**交付产物**中，不能只改源码或构建脚本。
 - **FR-013-004**（MUST NOT）：不得改技术标识符：`pi-web`、`@agegr/pi-web`、`pi-web:*`、`PI_WEB_*`、`pi_web_session`、`PiWeb`、API 路由、SW 缓存前缀。包名 / bundleName 由 §R2 单独变更管控（FR-013-004 不再涵盖）。
@@ -107,10 +106,9 @@
 - **FR-013-010**（MUST）：物料缺失、尺寸不符、透明度不符 ⇒ 构建失败；不得静默降级。
 - **FR-013-011**（SHOULD）：图标生成必须幂等且确定性（同一物料 → 同一字节）。
 
-### 3.3 四版落点
+### 3.3 三版落点
 
 - **FR-013-012**（MUST）：Desktop 必须品牌化 `pi-dist` 副本（文案/Logo/web 位图/favicon）与 `resources/*`（应用/窗口/托盘/安装器）。
-- **FR-013-013**（MUST）：HOS 必须品牌化 pi-dist 副本、`AppScope` 图标、`runtime-overlays` 状态栏字形、窗口/启动图标。
 - **FR-013-014**（MUST）：Ark 必须品牌化载荷文案、应用/启动图标；页面 Logo 与应用名统一为待收口项（见 §3.4）。
 - **FR-013-015**（MUST）：Android 必须品牌化载荷文案/Logo/favicon/PWA 与五密度 launcher/adaptive 图标。
 
@@ -142,21 +140,21 @@
 
 ---
 
-## 5. 四版落点矩阵
+## 5. 三版落点矩阵
 
-| 项 | Desktop | HOS | Ark | Android |
-|---|---|---|---|---|
-| 应用名 | ✅ | ✅ | ⚠️ `Pi Desktop Ark` | ✅ |
-| 应用图标 | ✅ | ✅ | ✅ | ✅ |
-| 启动/窗口图标 | ✅ | ✅ | ✅ | ✅ |
-| 托盘/状态栏 | ✅ | ✅ | ➖ | ➖ |
-| 页面 Logo | ✅ `logo.svg` | ✅ `logo.svg` | ⬜ 上游 PNG | ✅ `logo.svg` |
-| favicon/PWA | ✅ | ✅ | ⬜ | ✅ |
-| UI 文案 0 残留 | ✅ | ✅ | ✅ | ✅ |
-| 技术标识符不变（包名除外，R2 变更） | ✅ | ✅ | ✅ | ✅ |
-| 版本检测关闭 | ✅ | ✅ | ✅ | ✅ |
-| 物料缺失硬失败 | ✅ | ✅ | ✅ | ✅ |
-| 幂等/终检 | ✅ | ✅ | ✅ | ✅ |
+| 项 | Desktop | Ark | Android |
+|---|---|---|---|
+| 应用名 | ✅ | ⚠️ `Pi Desktop Ark` | ✅ |
+| 应用图标 | ✅ | ✅ | ✅ |
+| 启动/窗口图标 | ✅ | ✅ | ✅ |
+| 托盘/状态栏 | ✅ | ➖ | ➖ |
+| 页面 Logo | ✅ `logo.svg` | ⬜ 上游 PNG | ✅ `logo.svg` |
+| favicon/PWA | ✅ | ⬜ | ✅ |
+| UI 文案 0 残留 | ✅ | ✅ | ✅ |
+| 技术标识符不变（包名除外，R2 变更） | ✅ | ✅ | ✅ |
+| 版本检测关闭 | ✅ | ✅ | ✅ |
+| 物料缺失硬失败 | ✅ | ✅ | ✅ |
+| 幂等/终检 | ✅ | ✅ | ✅ |
 
 ---
 
@@ -186,9 +184,9 @@
 - When 构建/生成
 - Then 失败并提示物料路径
 
-### 场景：四版一致
+### 场景：三版一致
 
-- Given 四版安装包/HAP/APK
+- Given 三版安装包/HAP/APK
 - When 检查应用名/图标/首屏
 - Then 主品牌名为 `Pi Desktop`，Logo 同一物料
 
@@ -207,7 +205,7 @@
 ## 8. 假设与约束
 
 - 父工程 `assets/` 在构建环境可用（CI sparse checkout / 本地）。
-- 图像工具可用：Python + Pillow（Desktop/HOS/Android）、ffmpeg（Ark/HOS）。
+- 图像工具可用：Python + Pillow（Desktop/Android）、ffmpeg（Ark）。
 - Ark 无 SVG 光栅化器；页面 Logo 需换方案。
 - 应用名 `Pi Desktop Ark` 是当前定名，统一需产品决策。
 

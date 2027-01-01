@@ -1,8 +1,10 @@
 # AGENTS.md — pi-workspace（父工程 / submodule 容器）
 
 > 本文件是 **`pi-workspace`（父工程）** 的 AI Agent 工作规范与导航入口。
-> 本仓库**不含产品代码** —— 它是把四版 Pi Desktop 所需工程汇聚到同一父目录的 **submodule 容器**，
-> 使各封装构建脚本期望的兄弟目录布局（`../pi`、`../pi-web`、`../assets`、`../harmonypc-electron`）在 clone 后天然成立。
+> 本仓库**不含产品代码** —— 它是把 Pi Desktop 各版所需工程汇聚到同一父目录的 **submodule 容器**，
+> 使各封装构建脚本期望的兄弟目录布局（`../pi`、`../pi-web`、`../assets`）在 clone 后天然成立。
+> 原 `pi-desktop-hos`（Electron on HarmonyOS 版）已**停止维护并归档**
+> （[github.com/fellow99/pi-desktop-hos](https://github.com/fellow99/pi-desktop-hos)），已移出本容器。
 > 语言默认中文；代码 / 变量 / 技术名词用英文。
 
 ---
@@ -12,27 +14,24 @@
 | 目录 | 类型 | 角色 | 是否需要 AGENTS.md |
 |---|---|---|---|
 | `pi-desktop` | [submodule] | Pi Desktop · Electron 桌面壳（Win/macOS/Linux） | ✅（本目录 `AGENTS.md`） |
-| `pi-desktop-hos` | [submodule] | Electron on HarmonyOS 版（HAP） | ✅（本目录 `AGENTS.md`） |
 | `pi-desktop-ark` | [submodule] | HarmonyOS 版（ArkWeb + 进程内 Node，HAP） | ✅（本目录 `AGENTS.md`） |
 | `pi-desktop-android` | [submodule] | Android 版（系统 WebView + 进程内 Node，APK） | ✅（本目录 `AGENTS.md`） |
-| `pi-desktop-website` | [submodule] | 四版产品官网（纯静态） | ✅（本目录 `AGENTS.md`） |
+| `pi-desktop-website` | [submodule] | 三版产品官网（纯静态） | ✅（本目录 `AGENTS.md`） |
 | `pi` | [submodule] | **上游** agent harness（只读引用，不 fork） | ❌ 上游，勿改 |
 | `pi-web` | [submodule] | **上游**浏览器 UI + Next 服务（只读引用） | ❌ 上游，勿改 |
-| `harmonypc-electron` | [submodule] | **外部** Electron-on-鸿蒙运行时（symlink 到外部工作区，多数为二进制分发） | ❌ 上游/外部，勿改 |
-| `harmonypc-electron-versions` | 普通目录 | 运行时发布归档 + 原生模块构建指南（**不入库**） | ❌ 非源码 |
+| `harmonypc-electron-versions` | 普通目录 | 运行时发布归档 + 原生模块构建指南（**不入库**；仅服务于已停止维护的 `pi-desktop-hos`） | ❌ 非源码 |
 | `assets/` | 普通目录 | 品牌物料唯一来源（图标 / Logo / 截图） | — |
 | `specs/` | 普通目录 | 父工程跨工程规范文档 | — |
 | `docs/` | 普通目录 | 父工程全局文档（能力对照清单等） | — |
 
-> **上游工程不写 AGENTS.md、不改其内容**：`pi`、`pi-web`、`harmonypc-electron`、`harmonypc-electron-versions`
+> **上游工程不写 AGENTS.md、不改其内容**：`pi`、`pi-web`、`harmonypc-electron-versions`
 > 均为上游/外部只读参照，各自 README / AGENTS.md 已足以导航。**本工程编辑范围**限本地子工程与自身根目录。
 
 ## 二、本仓库的职责
 
-- **只做装配**：四个版别 UI 100% 复用上游 `pi-web`，业务在进程内 Node 中运行，壳只做装配；不 fork 上游源码。
-- **数据面共享**：四版同形 —— 进程内 Next 服务器来自 `pi-web`，视图同源加载；无 CORS、无自定义协议、无登录页。
-- **兄弟目录强依赖**：构建脚本从「本工程根的父目录」推导上层路径（`../pi-web`、`../pi`、`../assets`、
-  `../harmonypc-electron`、`../harmonypc-electron-versions`），**无回退**；脱离本容器单独 clone 任一子工程会构建失败。
+- **只做装配**：各版别 UI 100% 复用上游 `pi-web`，业务在进程内 Node 中运行，壳只做装配；不 fork 上游源码。
+- **数据面共享**：三版同形 —— 进程内 Next 服务器来自 `pi-web`，视图同源加载；无 CORS、无自定义协议、无登录页。
+- **兄弟目录强依赖**：构建脚本从「本工程根的父目录」推导上层路径（`../pi-web`、`../pi`、`../assets`），**无回退**；脱离本容器单独 clone 任一子工程会构建失败。
 
 ## 三、子模块操作
 
@@ -67,7 +66,6 @@ git submodule update --remote             # 推进钉住的提交（然后提交
 |---|---|---|
 | 父工程 `pi-workspace` | `./.codegraph/`（索引全部子模块源码） | `./.git/hooks/post-commit` |
 | `pi-desktop` | `./pi-desktop/.codegraph/` | `./.git/modules/pi-desktop/hooks/post-commit` |
-| `pi-desktop-hos` | `./pi-desktop-hos/.codegraph/` | `./.git/modules/pi-desktop-hos/hooks/post-commit` |
 | `pi-desktop-ark` | `./pi-desktop-ark/.codegraph/` | `./.git/modules/pi-desktop-ark/hooks/post-commit` |
 | `pi-desktop-android` | `./pi-desktop-android/.codegraph/` | `./.git/modules/pi-desktop-android/hooks/post-commit` |
 | `pi-desktop-website` | `./pi-desktop-website/.codegraph/` | `./.git/modules/pi-desktop-website/hooks/post-commit` |
@@ -117,8 +115,7 @@ git submodule update --remote             # 推进钉住的提交（然后提交
 | 工程 | 装 pi-web 依赖 | 安装树 vs `package-lock.json` |
 |---|---|---|
 | `pi-desktop` | `prepare-next.mjs` → `npm ci`（CI 同） | 逐条一致 |
-| `pi-desktop-hos` | `prepare-next.mjs` → `npm ci` | 逐条一致 |
-| `pi-desktop-ark` | `assemble-payload.mjs`（复用 `../pi-desktop-hos/pi-dist`，必要时重编） | 视上游 hos 侧 |
+| `pi-desktop-ark` | 载荷自闭环：本工程 `prepare-next.mjs` → `collect-pi.mjs` 产 `pi-dist/`，再 `assemble-payload.mjs`（0.26.1 起不再依赖 `../pi-desktop-hos/pi-dist`） | 不适用 |
 | `pi-desktop-android` | CI：`pnpm install --lockfile=false`；本地：`npm ci` | **CI 上必然不同** |
 
 **铁律：**

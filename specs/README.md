@@ -2,7 +2,7 @@
 
 **项目名称：** Pi Desktop Workspace（父工程 `pi-workspace`）
 **定位：** 把上游 [Pi](https://github.com/earendil-works/pi) 与 [Pi Web](https://github.com/agegr/pi-web) 封装为桌面应用的**聚合工程**
-**产品形态：** 四种 —— Pi Desktop（Electron）· Pi Desktop · Electron on HarmonyOS 版 · Pi Desktop · HarmonyOS 版 · Pi Desktop · Android 版
+**产品形态：** 三种 —— Pi Desktop（Electron）· Pi Desktop · HarmonyOS 版 · Pi Desktop · Android 版
 **上游基线：** `pi` **v1.2.0**（`06a466935536f8c9bcacb2d5efc0fc021be1bdff`）· `pi-web` **v0.12.1**（`f83b1a502f8e434555a7153fe08e1c135dd65ca9`）
 **当前发布基线：** `v0.12.1`
 **文档生成时间：** 2026-10-31
@@ -12,20 +12,18 @@
 
 ## 一、这是什么
 
-`pi-workspace` 是一个 **submodule 容器**，把 Pi Desktop 四个版别所需的全部工程汇聚到同一父目录，使各封装构建脚本期望的兄弟目录布局（`../pi`、`../pi-web`、`../assets`、`../harmony*`）在 clone 后天然成立：
+`pi-workspace` 是一个 **submodule 容器**，把 Pi Desktop 三个版别所需的全部工程汇聚到同一父目录，使各封装构建脚本期望的兄弟目录布局（`../pi`、`../pi-web`、`../assets`）在 clone 后天然成立：
 
 | 工程 | 角色 | 产物 |
 |---|---|---|
 | `pi-desktop` | Electron 桌面壳（Windows / macOS / Linux） | 安装包 / zip / dmg / deb / rpm |
-| `pi-desktop-hos` | Electron-on-HarmonyOS 版（ArkTS + Electron 运行时） | 签名 HAP |
 | `pi-desktop-ark` | HarmonyOS 纯血版（ArkTS + ArkWeb + 进程内 Node） | 签名 HAP |
 | `pi-desktop-android` | Android 版（Kotlin + 系统 WebView + 进程内 Node） | 签名 APK |
-| `pi` / `pi-web` | 上游 agent harness 与浏览器界面 / Next 服务 | 被四版共同消费 |
-| `harmonypc-electron` | Electron-on-鸿蒙运行时 | 仅 `pi-desktop-hos` |
-| `pi-desktop-website` | 四版产品官网 | 静态站点 |
+| `pi` / `pi-web` | 上游 agent harness 与浏览器界面 / Next 服务 | 被三版共同消费 |
+| `pi-desktop-website` | 产品官网 | 静态站点 |
 | `assets/` | 品牌物料唯一来源 | 图标 / Logo / 截图 |
 
-四个版别的共同点：**UI 100% 复用上游 `pi-web`，业务在进程内 Node 中运行，壳只做装配**；没有 CORS、没有自定义协议、没有登录页、不 fork 上游源码。差异集中在运行时、打包形态、平台能力缺口与网络绑定。
+三个版别的共同点：**UI 100% 复用上游 `pi-web`，业务在进程内 Node 中运行，壳只做装配**；没有 CORS、没有自定义协议、没有登录页、不 fork 上游源码。差异集中在运行时、打包形态、平台能力缺口与网络绑定。
 
 ---
 
@@ -48,33 +46,33 @@
 
 | 文档 | 路径 | 说明 |
 |---|---|---|
-| **项目结构** | [STRUCTURE.md](./STRUCTURE.md) | 整个 workspace 的目录文件结构、四个子工程布局、关键配置与入口 |
-| **技术选型** | [TECH.md](./TECH.md) | 四版技术栈、版本锁定、运行时包、构建工具链、兼容风险 |
-| **整体架构** | [ARCHITECTURE.md](./ARCHITECTURE.md) | 四版共同架构、进程模型、数据流、鉴权差异、载荷/补丁、构建发布拓扑 |
+| **项目结构** | [STRUCTURE.md](./STRUCTURE.md) | 整个 workspace 的目录文件结构、三个子工程布局、关键配置与入口 |
+| **技术选型** | [TECH.md](./TECH.md) | 三版技术栈、版本锁定、运行时包、构建工具链、兼容风险 |
+| **整体架构** | [ARCHITECTURE.md](./ARCHITECTURE.md) | 三版共同架构、进程模型、数据流、鉴权差异、载荷/补丁、构建发布拓扑 |
 | **宪法原则** | [constitution.md](./constitution.md) | 模块编号规则、文档分工、源码即真理、上游零改动、提交与评审纪律 |
-| **整体规格** | [overall-spec.md](./overall-spec.md) | 技术无关的系统级需求（`FR-000-*`）、四版能力矩阵、非功能需求、边界 |
-| **整体方案** | [overall-plan.md](./overall-plan.md) | 系统级技术方案、四版实现策略、跨切面、构建发布、验证与风险 |
+| **整体规格** | [overall-spec.md](./overall-spec.md) | 技术无关的系统级需求（`FR-000-*`）、三版能力矩阵、非功能需求、边界 |
+| **整体方案** | [overall-plan.md](./overall-plan.md) | 系统级技术方案、三版实现策略、跨切面、构建发布、验证与风险 |
 
 ---
 
 ## 四、公共模块（`0XX`）
 
-> `0XX` 是四个子工程**公共、共同**的需求模块。父工程写**跨工程规范**，子工程写**本工程实现**。
+> `0XX` 是三个子工程**公共、共同**的需求模块。父工程写**跨工程规范**，子工程写**本工程实现**。
 > 编号规则见 [constitution.md](./constitution.md) 第一条。
 
 ### 011 — 版本更新：0.12.1（version）
 
-> 上游 `pi` v1.2.0 / `pi-web` v0.12.1 的统一收敛；四版应用版本、运行时版本、补丁数、发布 tag 与产物的对照。
+> 上游 `pi` v1.2.0 / `pi-web` v0.12.1 的统一收敛；三版应用版本、运行时版本、补丁数、发布 tag 与产物的对照。
 
 | 文档 | 链接 | 说明 |
 |---|---|---|
-| 功能规格 | [011-version-0.12.1/spec.md](./011-version-0.12.1/spec.md) | 跨工程版本口径、四版版本矩阵、发布与证据要求（`FR-011-*`） |
+| 功能规格 | [011-version-0.12.1/spec.md](./011-version-0.12.1/spec.md) | 跨工程版本口径、三版版本矩阵、发布与证据要求（`FR-011-*`） |
 | 技术方案 | [011-version-0.12.1/plan.md](./011-version-0.12.1/plan.md) | 各子工程升级步骤、验证矩阵、回滚与历史保留 |
 
 ### 012 — 构建工作流（building-workflow）
 
 > 可复现、可门禁、可追溯的构建与发布流程。**适用范围：`pi-desktop`、`pi-desktop-android`**；
-> 按父工程规则，**鸿蒙工程暂无此模块**（`pi-desktop-hos` / `pi-desktop-ark` 使用各自本地 hvigor 构建，见子工程文档）。
+> 按父工程规则，**鸿蒙工程暂无此模块**（`pi-desktop-ark` 使用本地 hvigor 构建，见子工程文档）。
 
 | 文档 | 链接 | 说明 |
 |---|---|---|
@@ -83,12 +81,12 @@
 
 ### 013 — 品牌化（branding）
 
-> 四版统一的品牌口径：`Pi Desktop` 名称、父工程 `assets/` 唯一物料、图标 / Logo / favicon / PWA、
+> 三版统一的品牌口径：`Pi Desktop` 名称、父工程 `assets/` 唯一物料、图标 / Logo / favicon / PWA、
 > 用户可见 `Pi Web` 清零、技术标识符不变、物料缺失即构建失败。
 
 | 文档 | 链接 | 说明 |
 |---|---|---|
-| 功能规格 | [013-branding/spec.md](./013-branding/spec.md) | 跨工程品牌要求与四版落点（`FR-013-*`） |
+| 功能规格 | [013-branding/spec.md](./013-branding/spec.md) | 跨工程品牌要求与三版落点（`FR-013-*`） |
 | 技术方案 | [013-branding/plan.md](./013-branding/plan.md) | 各版品牌化脚本/资源/overlay 的实现与验收 |
 
 ---

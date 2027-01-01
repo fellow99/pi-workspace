@@ -1,7 +1,7 @@
 # 011 — 版本更新：0.12.1（version）跨工程技术方案
 
 > **Module:** 011-version-0.12.1 ｜ **Status:** Implemented ｜ **Last Updated:** 2026-10-31
-> **对应规格:** [`spec.md`](./spec.md)（FR-011-001 … FR-011-023）
+> **对应规格:** [`spec.md`](./spec.md)（FR-011-001 … FR-011-022）
 > **父/子分工:** 本文写跨工程升级步骤与验证矩阵；单版命令、补丁与真机证据见子工程 `011-version-0.12.1/plan.md`。
 
 ---
@@ -15,7 +15,6 @@
 | `pi` v1.2.0 | 上游 git tag | `pi-desktop/upstream.lock.json`（生成物）、CI env |
 | `pi-web` v0.12.1 | 上游 git tag | 同上；各版构建脚本 `PI_WEB_TAG` |
 | Electron 43.7.9 | `pi-desktop/package.json` | package-lock |
-| Electron-on-HarmonyOS 37.2.3 | `harmony*` 运行时归档 | `pi-desktop-hos` 文档 |
 | Node 24.2.0 / bridge 0.1.0 | `pi-desktop-ark/oh-package.json5` | `oh-package-lock.json5` |
 | Node 24.22.1 / bridge 0.2.0 | `pi-desktop-android/runtime.lock.json` + `libs.versions.toml` | Gradle 锁 |
 | 应用版本 | `package.json` / `app.json5` / `build.gradle.kts` | 各版文档 |
@@ -24,9 +23,9 @@
 
 ```
 上游 tag
-  ├── 载荷（pi-web 产物）→ 四版
-  ├── agent 依赖（pi 包）→ 四版
-  ├── 补丁集（按 tag 重建）→ HOS / Ark / Android
+  ├── 载荷（pi-web 产物）→ 三版
+  ├── agent 依赖（pi 包）→ 三版
+  ├── 补丁集（按 tag 重建）→ Ark / Android
   ├── 运行时（Electron/Node/bridge）→ 分版
   └── 文档 / 能力清单 / 真机记录
 ```
@@ -57,7 +56,7 @@
    git -C pi rev-parse v1.2.0^{commit}
    git -C pi-web rev-parse v0.12.1^{commit}
    ```
-2. 确认四个子工程工作树干净；记录当前版本与指针。
+2. 确认三个子工程工作树干净；记录当前版本与指针。
 3. 建立升级清单（见 §4 矩阵）。
 
 ### 3.2 逐版执行
@@ -70,15 +69,6 @@
 4. 打包态启动 + 基本功能（Key / 工作区 / 对话）。
 5. 打 tag `v0.12.1`，发布 Release。
 6. 回写 `specs/011-version-0.12.1/`、README、`docs/`。
-
-#### HOS
-
-1. `AppScope/app.json5`：`versionName=0.12.1`、`versionCode=1201`。
-2. `patches/v0.12.1/` 两条补丁重建/验证。
-3. `collect-runtime → prepare-next → smoke-node22 → collect-pi → collect-app`。
-4. hvigor 构建 + 签名 + 真机安装。
-5. 真机三条基本路径 + 能力复测。
-6. 打 tag `v0.12.1`；回写 `specs/011-version-0.12.1/` 与能力清单。
 
 #### Ark
 
@@ -102,7 +92,7 @@
 
 1. 更新父工程 submodule 指针（先提交子工程）。
 2. 更新父工程 `011` 矩阵（如有变化）。
-3. 检查四版文档的上游基线、版本号、补丁数一致。
+3. 检查三版文档的上游基线、版本号、补丁数一致。
 4. 检查历史版本目录未回改。
 5. 提交：子工程 `docs:` / `chore:`；父工程 `chore:`（指针）。
 
@@ -110,18 +100,18 @@
 
 ## 4. 验证矩阵
 
-| 检查 | Desktop | HOS | Ark | Android | 方法 |
-|---|---|---|---|---|---|
-| 上游 tag/SHA | ✅ | ✅ | ✅ | ✅ | `git rev-parse` |
-| 应用版本 | 0.12.1 | 0.12.1/1201 | 0.1.0/100 | 0.1.0/1 | 读配置 |
-| 运行时版本 | Electron 43.7.9 | Electron 37.2.3 | bridge 0.1.0 / rt 24.2.0 | bridge 0.2.0 / rt 24.22.1 | 读锁文件 |
-| 补丁数 | 0 | 2 | 6 | 6 | `ls patches/v0.12.1` |
-| 补丁可逆 | — | ✅ | ✅ | ✅ | 应用/反向/SHA-256 |
-| 构建 | Forge | hvigor | hvigor | Gradle | 构建日志 |
-| 产物 | 安装包 | HAP | HAP | APK | 文件 + 哈希 |
-| 启动 | 打包态 | 真机 | 真机 | 真机 | 日志/截图 |
-| 对话 | 打包态 | 真机 | 真机 | 真机 | 会话 JSONL |
-| 发布证据 | Release | 真机记录 | 真机记录 | Release | run id/URL |
+| 检查 | Desktop | Ark | Android | 方法 |
+|---|---|---|---|---|
+| 上游 tag/SHA | ✅ | ✅ | ✅ | `git rev-parse` |
+| 应用版本 | 0.12.1 | 0.1.0/100 | 0.1.0/1 | 读配置 |
+| 运行时版本 | Electron 43.7.9 | bridge 0.1.0 / rt 24.2.0 | bridge 0.2.0 / rt 24.22.1 | 读锁文件 |
+| 补丁数 | 0 | 6 | 6 | `ls patches/v0.12.1` |
+| 补丁可逆 | — | ✅ | ✅ | 应用/反向/SHA-256 |
+| 构建 | Forge | hvigor | Gradle | 构建日志 |
+| 产物 | 安装包 | HAP | APK | 文件 + 哈希 |
+| 启动 | 打包态 | 真机 | 真机 | 日志/截图 |
+| 对话 | 打包态 | 真机 | 真机 | 会话 JSONL |
+| 发布证据 | Release | 真机记录 | Release | run id/URL |
 
 ---
 
@@ -131,8 +121,6 @@
 |---|---|---|
 | `pi-desktop/package.json` / lock | Desktop | 应用版本 / Electron |
 | `pi-desktop/.github/workflows/*.yml` | Desktop | 上游 tag + SHA |
-| `pi-desktop-hos/AppScope/app.json5` | HOS | 版本 / versionCode |
-| `pi-desktop-hos/patches/v0.12.1/` | HOS | 补丁重建 |
 | `pi-desktop-ark/AppScope/app.json5` | Ark | 版本（本次不变） |
 | `pi-desktop-ark/oh-package.json5` / lock | Ark | bridge / runtime |
 | `pi-desktop-ark/patches/v0.12.1/` | Ark | 补丁 |
@@ -182,7 +170,7 @@
 | `patches/v0.12.1/` | 补丁集 |
 | `runtime.lock.json` / `oh-package.json5` / `libs.versions.toml` | 运行时锁定 |
 | `.github/workflows/*` | CI/Release |
-| `docs/能力对照清单.md` | 四版能力汇总 |
+| `docs/能力对照清单.md` | 三版能力汇总 |
 
 ---
 
@@ -192,7 +180,7 @@
 |---|---|
 | FR-011-001/002/003 | 上游 tag/SHA + 补丁纪律 |
 | FR-011-004/005/006/007 | 各版版本配置 + tag |
-| FR-011-008–012 | 运行时锁文件 |
-| FR-011-013–016 | `patches/v0.12.1/` |
-| FR-011-017–020 | Release / 真机 / 文档 |
-| FR-011-021–023 | 父/子 `011` 目录 + 矩阵 |
+| FR-011-008–011 | 运行时锁文件 |
+| FR-011-012–015 | `patches/v0.12.1/` |
+| FR-011-016–019 | Release / 真机 / 文档 |
+| FR-011-020–022 | 父/子 `011` 目录 + 矩阵 |

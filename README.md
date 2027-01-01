@@ -6,14 +6,15 @@
 
 > A single-repo workspace aggregating every project required to ship [Pi](https://github.com/earendil-works/pi) (an
 > extensible agent harness) and its browser UI [Pi Web](https://github.com/agegr/pi-web) as desktop apps across
-> Windows, macOS, Linux, HarmonyOS and Android, in **four** product forms:
+> Windows, macOS, Linux, HarmonyOS and Android, in **three** product forms:
 > **Pi Desktop** (Electron shell · Windows / macOS / Linux) ·
-> **Pi Desktop · Electron on HarmonyOS Edition** (`pi-desktop-hos`) ·
 > **Pi Desktop · HarmonyOS Edition** (`pi-desktop-ark`, ArkWeb + a real in-process Node runtime from the `@fellow99/node-bridge` + `@fellow99/node-runtime` ohpm packages) ·
 > **Pi Desktop · Android Edition** (`pi-desktop-android`, system WebView + an in-process Node runtime from the `aosp-node-bridge` + Maven Central `node-runtime`).
-> The upstream repositories, the runtimes and the brand material sit side by side as **git submodules plus plain
+> The former Electron on HarmonyOS Edition (`pi-desktop-hos`) is **archived and no longer maintained**
+> ([github.com/fellow99/pi-desktop-hos](https://github.com/fellow99/pi-desktop-hos)); it is no longer part of this workspace.
+> The upstream repositories and the brand material sit side by side as **git submodules plus plain
 > sibling directories**, so the workspace layout reproduces the exact sibling-directory structure each wrapper's build
-> scripts expect (`../pi`, `../pi-web`, `../assets`, `../harmonypc-electron`).
+> scripts expect (`../pi`, `../pi-web`, `../assets`).
 
 ---
 
@@ -22,15 +23,12 @@
 `Pi` is an upstream open-source, extensible agent harness (MIT, [earendil-works/pi](https://github.com/earendil-works/pi))
 with four integration entry points — CLI / RPC / JSON / SDK. `Pi Web` is its community browser UI (MIT,
 [agegr/pi-web](https://github.com/agegr/pi-web)) where **a single Node process serves both the SPA and `/api/*`**, and
-the agent is created inside that process. Four wrapper projects move this whole stack onto the desktop
+the agent is created inside that process. Three wrapper projects move this whole stack onto the desktop
 (the HarmonyOS Edition's Node runtime ships as two ohpm packages, `@fellow99/node-bridge` + `@fellow99/node-runtime`; the Android Edition uses `aosp-node-bridge` + the Maven Central `node-runtime` AAR):
 
 - **`pi-desktop`** — an Electron desktop shell (Windows / macOS / Linux), Electron **43.7.9**: the main process hosts
   `pi-web`'s Next server (agent and `/api/*` included) **in-process**, and the renderer loads the official Pi Web UI
   from that same origin.
-- **`pi-desktop-hos`** — **Pi Desktop · Electron on HarmonyOS Edition**: a HarmonyOS PC / tablet port built on the
-  Electron-on-HarmonyOS runtime from `harmonypc-electron` (Electron **37.2.3** / Node **22.17.0**), packaged as a
-  signable, distributable **HAP**.
 - **`pi-desktop-ark`** — **Pi Desktop · HarmonyOS Edition**: the same product **without Chromium or Electron** — an
   ArkTS host whose **ArkWeb** view loads the local `pi-web` server, which runs on a **real Node.js runtime embedded in
   the app process** (`@fellow99/node-bridge` + `@fellow99/node-runtime`: `dlopen` + `node::Start`). Smaller payload,
@@ -47,9 +45,8 @@ the agent is created inside that process. Four wrapper projects move this whole 
   registered consumer is `pi-desktop-ark` (regular ohpm dependency, no side-by-side checkout needed).
 
 The wrappers only **assemble**: the UI is reused 100% from upstream and no upstream source is forked (see
-`pi-desktop/docs/工程规划.md` §1.1–§1.2, `pi-desktop-hos/docs/工程规划.md` §1.1–§1.2,
-`pi-desktop-ark/docs/000-工程规划.md`). Patch policy is counted **per edition**: the desktop shell ships **1** patch,
-the Electron on HarmonyOS Edition **3** registered patches, and the HarmonyOS Edition applies its `pi-web` patches as
+`pi-desktop/docs/工程规划.md` §1.1–§1.2, `pi-desktop-ark/docs/000-工程规划.md`). Patch policy is counted **per edition**: the desktop shell ships **1** patch,
+and the HarmonyOS Edition applies its `pi-web` patches as
 idempotent, reversible files (`pi-desktop-ark/patches/v0.26.1/`, **6** at v0.26.1), and the Android Edition applies the
 parallel **6** idempotent patches in `pi-desktop-android/patches/v0.26.1/`. (The session-export guard was retired at
 v0.26.1 because upstream pi-web #2311 removed the CLI-spawn export path.)
@@ -64,13 +61,11 @@ pi-workspace/                       # this repo — submodule container (the par
 ├── pi/                             # [submodule] upstream agent harness (host + SDK, MIT)
 ├── pi-web/                         # [submodule] upstream browser UI + Next server (MIT)
 ├── pi-desktop/                     # [submodule] Electron desktop shell (Windows / macOS / Linux)
-├── pi-desktop-hos/                 # [submodule] Pi Desktop · Electron on HarmonyOS Edition (HAP)
 ├── pi-desktop-ark/                 # [submodule] Pi Desktop · HarmonyOS Edition (ArkWeb + in-process Node, HAP)
 ├── pi-desktop-android/             # [submodule] Pi Desktop · Android Edition (system WebView + in-process Node, APK)
-├── pi-desktop-website/             # [submodule] product website of the four editions (static, two pages)
-├── harmonypc-electron/             # [submodule] Electron-on-HarmonyOS runtime (Electron 37.2.3 / Node 22.17.0)
+├── pi-desktop-website/             # [submodule] product website of the three editions (static, two pages)
 ├── assets/                         # (plain dir) single source of brand material: logo.* + screenshots/
-├── harmonypc-electron-versions/    # (plain dir, not in git) runtime release archives + native-module guides
+├── harmonypc-electron-versions/    # (plain dir, not in git) runtime archives for the archived HOS edition
 └── LICENSE · README.md · README_zh.md
 ```
 
@@ -81,15 +76,13 @@ pi-workspace/                       # this repo — submodule container (the par
 | `pi` | Upstream agent harness (host + SDK) | all wrappers (source reference and upstream pin baseline) |
 | `pi-web` | Upstream browser UI + Next server | all wrappers (its production build is collected at build time) |
 | `pi-desktop` | Electron desktop shell (Windows / macOS / Linux) | — |
-| `pi-desktop-hos` | **Pi Desktop · Electron on HarmonyOS Edition** (HAP) | — |
 | `pi-desktop-ark` | **Pi Desktop · HarmonyOS Edition** (HAP) | — |
 | `pi-desktop-android` | **Pi Desktop · Android Edition** (signed APK; system WebView + Maven Central `node-runtime`) | — |
 | `@fellow99/node-bridge` + `@fellow99/node-runtime` (ohpm) | In-process Node runtime packages (source: `ohos-node-bridge`) | `pi-desktop-ark` |
 | `aosp-node-bridge` + Maven `node-runtime` | In-process Node runtime for Android (`dlopen libnode.so`) | `pi-desktop-android` |
-| `pi-desktop-website` | Product website of the four editions | — |
-| `harmonypc-electron` | Electron-on-HarmonyOS runtime (native SOs + ArkTS shell) | `pi-desktop-hos` only |
+| `pi-desktop-website` | Product website of the three editions | — |
 | `assets` | **The single source of brand material**: app icons / window icons / status-bar glyphs / page logo for the wrappers, plus the website's logo and screenshots | all wrappers + the website |
-| `harmonypc-electron-versions` | Runtime release archives (v34 / v37) + material for rebuilding native modules | harmony tooling |
+| `harmonypc-electron-versions` | Runtime release archives (v34 / v37) + native-module build guides, kept only as material for the **archived** `pi-desktop-hos` | archived harmony edition |
 
 ### The two plain directories (not submodules)
 
@@ -97,10 +90,11 @@ pi-workspace/                       # this repo — submodule container (the par
   `logo.icns`, plus `screenshots/` (`pc/` and `hos/`; `pc/` currently holds `1.png`–`6.png`, `hos/` is still empty ⬜).
   It is not shipped with any wrapper; instead the wrappers' brand-resource scripts and the website read it as their
   **only source of material**, which is why it has to stay a sibling of all of them.
-- **`harmonypc-electron-versions/`** — the HarmonyOS runtime release archives and native-module build guides:
+- **`harmonypc-electron-versions/`** — the runtime release archives and native-module build guides of the
+  **archived** Electron on HarmonyOS Edition (`pi-desktop-hos`):
   `v34.8.5-*.zip`, `v37.2.3-*.zip`, `electron144_ohos_hap/`, `libelectron/`, `better-sqlite3编译指导（Electron37）/`,
   and two archives of Node-header (Headers) usage guides for Electron 34 / 37. Use them when you need a runtime version
-  other than the pinned submodule, or when rebuilding a native module (such as `better-sqlite3`) for the HarmonyOS side.
+  other than the pinned release, or when rebuilding a native module (such as `better-sqlite3`) for that edition.
   The directory is **not in version control** (`.gitignore` carries a `/harmonypc-electron-versions` entry); `assets/`
   is likewise currently untracked by git.
 
@@ -111,22 +105,20 @@ and there is **no fallback** to an installed location:
 
 | Sibling path needed | File-level evidence |
 |---|---|
-| `../pi-web` | `pi-desktop/scripts/prepare-next.mjs`, `collect-pi.mjs`, `smoke-desktop.mjs` (`REPO_PARENT = resolve(ROOT, '..')`, then `join(REPO_PARENT, 'pi-web')`); `pi-desktop-hos/scripts/prepare-next.mjs`, `collect-pi.mjs`, `smoke-node22.mjs` |
-| `../pi` | `pi-desktop/scripts/pin-upstream.mjs` (writes the commit / describe / branch of `../pi` and `../pi-web` into `upstream.lock.json`); `pi-desktop-hos/scripts/prepare-next.mjs` (hard existence check: `pi-web`'s `@earendil-works/*` resolves through the sibling `../pi`); `pi-desktop/.github/workflows/ci.yml` |
-| `../assets` | `pi-desktop/scripts/brand-assets.mjs` and `pi-desktop-hos/scripts/brand-assets.mjs` (the material directory defaults to the parent project's `../assets`, falling back to the in-repo mirror `resources/brand/` only when it is absent) |
-| `../harmonypc-electron` | `pi-desktop-hos/scripts/collect-runtime.mjs` (copies the runtime shell from the sibling `../harmonypc-electron/ohos_hap`) |
-| `../harmonypc-electron-versions` | `pi-desktop-hos/scripts/collect-runtime.mjs` (that stage unpacks the v37 archive from the same-named directory for native SOs and Chromium resources) |
+| `../pi-web` | `pi-desktop/scripts/prepare-next.mjs`, `collect-pi.mjs`, `smoke-desktop.mjs` (`REPO_PARENT = resolve(ROOT, '..')`, then `join(REPO_PARENT, 'pi-web')`) |
+| `../pi` | `pi-desktop/scripts/pin-upstream.mjs` (writes the commit / describe / branch of `../pi` and `../pi-web` into `upstream.lock.json`); `pi-desktop/.github/workflows/ci.yml` |
+| `../assets` | `pi-desktop/scripts/brand-assets.mjs` (the material directory defaults to the parent project's `../assets`, falling back to the in-repo mirror `resources/brand/` only when it is absent) |
 
 These projects therefore **must** live under the same parent directory, with unchanged directory names: cloning a single
-wrapper elsewhere, or moving upstream somewhere else, breaks the build outright (`pi-desktop-hos/scripts/prepare-next.mjs`
-`fail`s when `../pi-web` / `../pi` is missing; `pi-desktop/scripts/brand-assets.mjs` fails just as hard when neither the
+wrapper elsewhere, or moving upstream somewhere else, breaks the build outright (`pi-desktop/scripts/brand-assets.mjs`
+fails just as hard when neither the
 parent material nor the in-repo mirror exists). CI works on the same assumption: the file header of
 `pi-desktop/.github/workflows/ci.yml` states that "CI only checks out this repository, while the build scripts resolve
 upstream sources at `../pi` and `../pi-web`", so it `git clone`s both into siblings of `pi-desktop`.
 
-**The data plane is shared**: all four wrappers take the same shape — an in-process Next server from `pi-web`, with
-the view loading it same-origin. On the Electron shells (`pi-desktop`, and `pi-desktop-hos` on the Electron-on-HarmonyOS
-runtime) the agent and `/api/*` live inside the Electron main process; on the HarmonyOS Edition they live inside the
+**The data plane is shared**: all wrappers take the same shape — an in-process Next server from `pi-web`, with
+the view loading it same-origin. On the Electron shell (`pi-desktop`)
+the agent and `/api/*` live inside the Electron main process; on the HarmonyOS Edition they live inside the
 HarmonyOS app process itself (ArkWeb + embedded Node); on the Android Edition they live inside the Android app process
 (system WebView + embedded Node via `dlopen`). Either way there is no CORS, no custom protocol, no login page, and no
 upstream source fork. Differences are confined to the runtime and platform integration (runtime version,
@@ -146,7 +138,7 @@ full analysis and design:
 
 Why a third layer instead of reusing pi extensions: lifecycle (product-level, survives sessions vs. per-session), UI expression (arbitrary panels vs. web cards only), config (shell-private vs. shared agentDir), capability surface (shell/native + background services vs. agent behavior), and a product-level management plane (enable/disable/update/logs) — pi's system answers none of these. The platform patch is registered per upstream tag (currently `v0.26.1`), idempotent, round-trip SHA-256 verified, and reverted after each build so `../pi-web` stays pristine.
 
-Per-shell availability: the Electron shells (`pi-desktop`, `pi-desktop-hos`) additionally support **isolated-process** plugins (Electron `utilityProcess` / `ELECTRON_RUN_AS_NODE` fork) with hard-enforced permission gates; `pi-desktop-ark` and `pi-desktop-android` are in-process only (their embedded Node runtime cannot fork). Isolated plugins get crash isolation and real sandbox boundaries; in-process plugins rely on declaration + audit. The design's open questions (shared host package vs. vendored, marketplace) are tracked in the doc's §7.
+Per-shell availability: the Electron shell (`pi-desktop`) additionally supports **isolated-process** plugins (Electron `utilityProcess` / `ELECTRON_RUN_AS_NODE` fork) with hard-enforced permission gates; `pi-desktop-ark` and `pi-desktop-android` are in-process only (their embedded Node runtime cannot fork). Isolated plugins get crash isolation and real sandbox boundaries; in-process plugins rely on declaration + audit. The design's open questions (shared host package vs. vendored, marketplace) are tracked in the doc's §7.
 
 ## Submodules
 
@@ -157,11 +149,9 @@ All entries are recorded in [`.gitmodules`](.gitmodules):
 | `pi` | https://github.com/earendil-works/pi.git |
 | `pi-web` | https://github.com/agegr/pi-web.git |
 | `pi-desktop` | https://github.com/fellow99/pi-desktop.git |
-| `pi-desktop-hos` | https://github.com/fellow99/pi-desktop-hos.git |
 | `pi-desktop-ark` | https://github.com/fellow99/pi-desktop-ark.git |
 | `pi-desktop-android` | https://github.com/fellow99/pi-desktop-android.git |
 | `pi-desktop-website` | https://github.com/fellow99/pi-desktop-website.git |
-| `harmonypc-electron` | https://github.com/fellow99/harmonypc-electron.git |
 
 ```bash
 git clone --recursive https://github.com/fellow99/pi-workspace.git
@@ -170,9 +160,8 @@ git submodule update --init --recursive   # fetch/refresh all pinned submodules
 ```
 
 > `assets/` and `harmonypc-electron-versions/` are not in version control and will not show up after cloning; prepare
-> them yourself per "The two plain directories" above when you need to build brand resources or a HarmonyOS runtime
-> archive (without the former, the desktop wrapper falls back to the in-repo mirror `resources/brand/`; the harmony
-> wrapper's `collect-runtime` needs the v37 archive from `../harmonypc-electron-versions`).
+> `assets/` yourself per "The two plain directories" above when you need to build brand resources (without it, the
+> desktop wrapper falls back to the in-repo mirror `resources/brand/`).
 
 To advance the pinned commits, run `git submodule update --remote` and commit the new pointers.
 
@@ -180,13 +169,13 @@ To advance the pinned commits, run `git submodule update --remote` and commit th
 
 | Item | Status |
 |---|---|
-| Upstream baseline | `pi` **v1.12.0** + `pi-web` **v0.26.1** (tags `v1.12.0`/`v0.26.1`) consumed by all four editions; pinned commits recorded per wrapper (`upstream.lock.json` / `runtime.lock.json`) |
+| Upstream baseline | `pi` **v1.12.0** + `pi-web` **v0.26.1** (tags `v1.12.0`/`v0.26.1`) consumed by all three editions; pinned commits recorded per wrapper (`upstream.lock.json` / `runtime.lock.json`) |
 | `pi-desktop` | Version **0.26.1**; tag `v0.26.1` → CI **green** (CI + Release, 12 assets: Windows installer / macOS dmg / Linux x64+arm64 zip+deb+rpm); upstream worktree stays pristine after each build. Windows local e2e and packaged-state probes remain to be re-run on a clean test machine this round |
-| `pi-desktop-hos` · **Electron on HarmonyOS Edition** | Version **0.26.1** / `versionCode` **2601**; tag `v0.26.1` → CI **green** (`build-payload` + `build-hap`; unsigned HAP **326,841,854 B** published as a v0.26.1 Release asset); device re-verification this round pending |
 | `pi-desktop-ark` · **HarmonyOS Edition** | Version **0.26.1** / `versionCode` **2601**; in-process Node `v24.2.0`, in-process Next server, ArkWeb front end, host bridge, permission/picker/notification; tag `v0.26.1` → CI **green** (unsigned HAP **141,048,572 B** published as a v0.26.1 Release asset); device re-verification this round pending |
 | `pi-desktop-android` · **Android Edition** | Version **0.26.1** / `versionCode` **2601**; in-process Node **26.13.0** (small-ICU) via Maven Central `node-runtime`, system WebView, 6 idempotent patches (`patches/v0.26.1/`); tag `v0.26.1` → CI **green** (release APK **514,814,891 B** published); **real-device verification passed on MIX (Android 8.0.0): cover-install preserved data/workspace, badge `web v0.26.1 · pi v1.12.0`, live text chat (DeepSeek V4 Pro), vision image analysis (V4.1 Flash, red circle), tool chain (bash/node/git + write/read), session export in-process HTTP 200 (#2311), system Back closes the sidebar layer** |
 | Runtime packages | HarmonyOS: `@fellow99/node-bridge` **0.1.0** + `@fellow99/node-runtime` **24.2.0** (ohpm); Android: `aosp-node-bridge` **0.2.0** + `io.github.fellow99:node-runtime` **26.13.0** (Maven Central) |
-| Upstream changes | **1** patch in the desktop shell · **3** registered patches in the Electron on HarmonyOS Edition · **6** idempotent patches in the HarmonyOS Edition · **6** in the Android Edition — no upstream source is forked |
+| `pi-desktop-hos` · **Electron on HarmonyOS Edition** | **Archived / no longer maintained** — removed from this workspace; last release was version **0.26.1** ([github.com/fellow99/pi-desktop-hos](https://github.com/fellow99/pi-desktop-hos)) |
+| Upstream changes | **1** patch in the desktop shell · **6** idempotent patches in the HarmonyOS Edition · **6** in the Android Edition — no upstream source is forked |
 | `pi-desktop-website` | Static two-page site (`index.html` / `index_zh.html`, no framework, zero external requests), deployed to GitHub Pages via GitHub Actions |
 | This repo | Bilingual README (`README.md` English / `README_zh.md` Chinese) + MIT `LICENSE`; `assets/` and `harmonypc-electron-versions/` are local plain directories, untracked |
 
@@ -200,30 +189,30 @@ A simplified, status-icon view across the four editions. Legend: ✅ implemented
 ⬜ not implemented / unverified · ➖ not applicable. The full, source-verified matrix with per-item evidence lives in
 [`docs/能力对照清单.md`](./docs/能力对照清单.md).
 
-| Capability | Desktop | Android | HOS | Ark |
-|---|---|---|---|---|
-| Streaming chat / SSE | ✅ | ✅ | ✅ | ✅ |
-| Models / provider / auth UI | ✅ | ✅ | ✅ | ✅ |
-| Session persistence & restore | ✅ | ✅ | ✅ | ✅ |
-| Session export | ✅ | ✅ | ⚠️ | 🔧 |
-| Image attachments / vision | ✅ | ✅ | ✅ | ✅ |
-| `read` / `write` / `edit` / `ls` | ✅ | ✅ | ✅ | ✅ |
-| `bash` (replacement shell) | ✅ | ✅ | ✅ | ✅ |
-| `find` / `grep` (pure-JS replacement) | ✅ | ✅ | ✅ | ✅ |
-| Git (isomorphic-git extension) | ✅ | ✅ | 🔧 | 🔧 |
-| pnpm (in-process vendored) | ✅ | ✅ | ❌ | ❌ |
-| Terminal / PTY panel | ✅ | ✅ | ❌ | ❌ |
-| codemode (JS sandbox) | ✅ | ⬜ | ⚠️ | ❌ |
-| MCP stdio (real server) | ✅ | ⚠️ | ⚠️ | ⚠️ |
-| Directory picker | ✅ | ✅ | ✅ | 🔧 |
-| User-directory access | ✅ | ⚠️ | ⚠️ | 🔧 |
-| Native notifications | ✅ | 🔧 | ❌ | 🔧 |
-| Background keep-alive / foreground service | ❌ | ✅ | ❌ | ❌ |
-| Update check (semi-automatic) | ✅ | ❌ | ❌ | ❌ |
-| System tray | ✅ | ➖ | ❌ | ❌ |
-| External links → system browser | ✅ | ✅ | ✅ | ✅ |
-| Project trust gate | ✅ | ✅ | ✅ | ✅ |
-| Patch count vs. pi-web v0.26.1 | 1 | 6 | 3 | 6 |
+| Capability | Desktop | Android | Ark |
+|---|---|---|---|
+| Streaming chat / SSE | ✅ | ✅ | ✅ |
+| Models / provider / auth UI | ✅ | ✅ | ✅ |
+| Session persistence & restore | ✅ | ✅ | ✅ |
+| Session export | ✅ | ✅ | 🔧 |
+| Image attachments / vision | ✅ | ✅ | ✅ |
+| `read` / `write` / `edit` / `ls` | ✅ | ✅ | ✅ |
+| `bash` (replacement shell) | ✅ | ✅ | ✅ |
+| `find` / `grep` (pure-JS replacement) | ✅ | ✅ | ✅ |
+| Git (isomorphic-git extension) | ✅ | ✅ | 🔧 |
+| pnpm (in-process vendored) | ✅ | ✅ | ❌ |
+| Terminal / PTY panel | ✅ | ✅ | ❌ |
+| codemode (JS sandbox) | ✅ | ⬜ | ❌ |
+| MCP stdio (real server) | ✅ | ⚠️ | ⚠️ |
+| Directory picker | ✅ | ✅ | 🔧 |
+| User-directory access | ✅ | ⚠️ | 🔧 |
+| Native notifications | ✅ | 🔧 | 🔧 |
+| Background keep-alive / foreground service | ❌ | ✅ | ❌ |
+| Update check (semi-automatic) | ✅ | ❌ | ❌ |
+| System tray | ✅ | ➖ | ❌ |
+| External links → system browser | ✅ | ✅ | ✅ |
+| Project trust gate | ✅ | ✅ | ✅ |
+| Patch count vs. pi-web v0.26.1 | 1 | 6 | 6 |
 
 ## License
 
@@ -239,5 +228,4 @@ governs.
 The desktop wrappers aggregated by this workspace are **third-party projects**: they are not products of the Pi or
 Pi Web teams and have **no affiliation with, and no endorsement from, the upstream authors**. `Pi` (MIT,
 earendil-works/pi) and `Pi Web` (MIT, agegr/pi-web) are upstream open-source projects owned by their respective authors;
-the wrappers merely **assemble** them — no fork, no upstream source changes. `harmonypc-electron` belongs to its own
-authors; this repository only references it as a sibling.
+the wrappers merely **assemble** them — no fork, no upstream source changes.

@@ -29,7 +29,7 @@
 
 | # | 决策 | 理由 |
 |---|---|---|
-| D1 | 共享宿主代码建成 **npm 包** `@fellow99/pi-desktop-plugin-host`，放在 `pi-desktop/packages/plugin-host/` | 用户拍板 Q1；四端以 `file:../pi-desktop/packages/plugin-host` 依赖（工作区本就强依赖兄弟目录） |
+| D1 | 共享宿主代码建成 **npm 包** `@fellow99/pi-desktop-plugin-host`，放在 `pi-desktop/packages/plugin-host/` | 用户拍板 Q1；三端以 `file:../pi-desktop/packages/plugin-host` 依赖（工作区本就强依赖兄弟目录） |
 | D2 | 插件 UI 走 **iframe 沙箱**，模块自包含单文件 | 用户拍板 Q3；复用 WebCardFrame 成熟机制；避免 Next 打包产物无法 import 的问题 |
 | D3 | 设置分区用 **声明式 fields + pi-web 原生组件渲染**，不用 iframe | 视觉/焦点/a11y/手机端/i18n 天然一致；设置分区不执行插件代码 |
 | D4 | 设置分区**注册表化**（`SettingsSection` 放宽为 `内置 \| \`plugin:${string}\``） | 本轮一并做（Q4）；今后新增分区不再打补丁 |
@@ -38,7 +38,7 @@
 | D7 | 权限：全端声明+展示+告警；isolated 网关硬拒 | 用户拍板 Q2；诚实区分「可强制」与「不可强制」 |
 | D8 | **不需要 preload 桥** | 插件 UI 全走同源 HTTP；原生能力由宿主（主进程）直接持有。比 301 的 `piDesktopSync` 更简单，且不扩大渲染层权限面 |
 | D9 | 补丁只此一条（`P014-1`）覆盖全部 UI 槽 | N 插件共享一个漂移面 |
-| D10 | `invoke` 服务端为**进程内函数调用**（`definePluginRoutes(getHost)` 注入） | 四端统一，无需端口协商 |
+| D10 | `invoke` 服务端为**进程内函数调用**（`definePluginRoutes(getHost)` 注入） | 三端统一，无需端口协商 |
 
 ## 4. 架构
 
@@ -123,7 +123,6 @@ export interface PluginUiHandle { dispose(): void }
 | pi-desktop | `package.json` | 改：`file:` 依赖 |
 | pi-desktop | `patches/v0.21.0/0001-plugin-platform.patch` | 新增补丁 + README 登记 `P014-1` |
 | pi-desktop | `scripts/prepare-next.mjs` | 无需改（阶段 1b 通用） |
-| pi-desktop-hos | `src-main/*`（Electron 主进程） | 改：同 desktop 接线 |
 | pi-desktop-ark | `payload/bootstrap.js` 或 node 引导脚本 | 改：宿主启动 + native bridge（ArkTS 回调） |
 | pi-desktop-android | assets 内的 node 引导脚本 | 改：宿主启动 + native bridge（Kotlin 回调） |
 | 四处 | `README.md` / `README_zh.md` / website `index*.html` | 改：介绍 |
@@ -134,7 +133,6 @@ export interface PluginUiHandle { dispose(): void }
 |---|---|
 | pi-web 上游漂移 | 补丁一条、集中在少数文件；rebase 纪律 |
 | isolated 模式下插件无法 `require` 自身依赖 | 网关内置 `import()` 在子进程内执行，依赖随包（node_modules 由安装器装） |
-| `utilityProcess` 在 hos（Electron 37）行为差异 | 退路：`fork(process.execPath, RUN_AS_NODE)`（301 已验证） |
 | 配置并发写 | 串行队列（`serialize()` 模式） |
 | 插件死循环卡 Node 线程 | inprocess 下无解（已接受，文档明示）；isolated 下崩溃隔离 + 可选重启 |
 
@@ -142,5 +140,5 @@ export interface PluginUiHandle { dispose(): void }
 
 - 单元（node:test）：manifest 校验、config 读写/校验/掩码、registry、invoke 路由、网关协议编解码、权限过滤。
 - 集成（本地脚本）：`hello-plugin` 在 inprocess 与 isolated 下完成 invoke / emit / config 往返。
-- 构建：desktop `prepare-next`（补丁 apply→往返→回退）+ `next build` + 四端 `tsc`。
+- 构建：desktop `prepare-next`（补丁 apply→往返→回退）+ `next build` + 三端 `tsc`。
 - 功能测试：⬜ 待安排（用户指定）。
