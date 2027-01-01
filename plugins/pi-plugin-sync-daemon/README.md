@@ -56,17 +56,29 @@ Pi Desktop 设置 → 中枢服务（enabled / hubUrl / hostName / hubToken）
 
 ```bash
 npm install        # 依赖 @pi-agent-hub/sync-daemon@0.1.7 + sync-plugin-pi-web@0.1.7（npm 固定版）+ devDeps
-npm run build      # tsc → dist/
+npm run build      # tsc → dist/（prepack 自动构建）
 npm run typecheck
-npm test           # vitest（config 生成 / 监督器退避序列）
+npm test           # vitest：20 用例（config 生成 / 监督器退避序列）
 ```
+
+## 编译与 npm 发布
+
+```bash
+npm config set registry https://registry.npmjs.org/
+npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>
+npm view @pi-agent-hub/pi-plugin-sync-daemon@0.2.0 version dist.tarball --registry https://registry.npmjs.org/
+```
+
+当前状态：`0.2.0` 已通过 build / typecheck / test（20/20）/ `npm pack --dry-run`（34 files / 31.9 kB）；
+首次 `npm publish` 返回 `EOTP`（账号 `lnaigg` 需 2FA 一次性验证码），**尚未发布**；
+完整记录与待执行步骤见 `specs/206-plugin-sync-daemon/release.md`。
 
 E2E（本机 Docker hub + plugin-host harness）：见 `specs/206-plugin-sync-daemon/test-cases.md` §2
 （历史 E2E 工件位于源工程 pi-agent-hub `logs/20261211-1/e2e/`，phase 工件，不入库）。
 
 ## 安装到 Pi Desktop
 
-Pi Desktop 设置 → 插件（或 `pi-desktop plugin install npm:@pi-agent-hub/pi-plugin-sync-daemon@0.2.0`）：
+Pi Desktop 设置 → 插件（或 `pi-desktop plugin install npm:@pi-agent-hub/pi-plugin-sync-daemon@0.2.0`，发布完成后可用）：
 安装后启用，在「设置 → 中枢服务」填中枢地址与令牌即可。数据落在
 `~/.pi-desktop/plugins/pi-agent-hub__pi-plugin-sync-daemon/`（config / secrets / data/sync-daemon）。
 
