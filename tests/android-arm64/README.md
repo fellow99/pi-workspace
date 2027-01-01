@@ -39,9 +39,9 @@
    # 上传到宿主后 docker load -i redroid14.tar.gz
    ```
 4. **adb**：宿主可执行 `adb`（或通过 `ADB_BIN` 指定完整路径）。
-5. **APK**：从 GitHub Releases 获取（当前 v0.26.1）：
+5. **APK**：从 GitHub Releases 获取（当前 v0.27.0）或使用本地产出：
    ```bash
-   gh release download v0.26.1 -R fellow99/pi-desktop-android -p "pi-desktop-android-v0.26.1.apk"
+   gh release download v0.27.0 -R fellow99/pi-desktop-android -p "pi-desktop-android-v0.27.0.apk"
    # 校验 sha256（同时下载 .apk.sha256 对照）
    ```
 
@@ -56,7 +56,7 @@ docker ps --filter name=pi-desktop-android-arm64
 # 首次冷启动约 10s；可用 adb 检查 boot_completed
 
 # 2) 冒烟：设备校验 + 安装 APK + 启动应用 + 等 PI_WEB_READY
-ADB_BIN=/path/to/adb ANDROID_ADB_PORT=5555 ./smoke.sh /path/to/pi-desktop-android-v0.26.1.apk
+ADB_BIN=/path/to/adb ANDROID_ADB_PORT=5555 ./smoke.sh /path/to/pi-desktop-android-v0.27.0.apk
 
 # 可选：保存应用首屏截图
 SCREENSHOT_FILE=./pi-first.png ADB_BIN=adb ./smoke.sh /path/to/pi-desktop-android-v0.26.1.apk

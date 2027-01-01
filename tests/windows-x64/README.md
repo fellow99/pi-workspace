@@ -37,7 +37,7 @@ dockur/windows 需要 KVM 与 TUN 设备；当前 Windows 11 Docker Desktop 的 
    docker pull dockurr/windows:latest
    ```
 4. 准备共享/自动安装目录（默认 `../../pi-desktop/.tmp/windows-x64-shared`，可用 `PI_DESKTOP_WIN_X64_SHARED_DIR` 覆盖）：
-   - 从 GitHub Releases 下载 Windows x64 产物，得到 `Pi.Desktop-<version>.Setup.exe`（当前 v0.26.1 为 351,128,064 B）放入该目录（`RELEASES` 可一并放）；
+   - 从 GitHub Releases 下载 Windows x64 产物，得到 `Pi.Desktop-<version>.Setup.exe`（v0.27.0 为 355,054,592 B）放入该目录（`RELEASES` 可一并放）；
    - 复制本目录 `install.bat` 到该目录（文件名为 `install.bat`，会作为 `C:\OEM\install.bat` 在首次登录执行）。
 5. 宿主需有 **Node >= 22**（`probe.sh` 在本机直接运行 `probe-renderer.mjs`；本机 Node 24.8 已满足）。
 

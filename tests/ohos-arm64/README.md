@@ -3,7 +3,7 @@
 本目录（父工程 `D:\pi-workspace\tests\ohos-arm64`）是 `qemu-arm64-linux-full`（OpenHarmony-6.1-LTS，arm64）的 Docker 测试环境配置。
 结构与 `../android-arm64/` 对称。
 
-镜像构建源：`D:\docker-workspace\ohos-arm64-qemu\`（基于 `D:\oh-workspace\qemu-arm64-linux-full\images\` 的最终注入镜像，含真免锁屏、ArkWeb、Mesa 软件 GL、hdc TCP、已安装 PiDesktopArk 的 4GB userdata）。
+镜像构建源：`D:\docker-workspace\ohos-arm64-qemu\`（基于 `D:\oh-workspace\qemu-arm64-linux-full\images\` 的最终注入镜像，含真免锁屏、ArkWeb、Mesa 软件 GL、hdc TCP；**2027-01-01 起镜像为 2.0G 干净 userdata，不含预装 PiDesktopArk**，测试前需安装 HAP：QEMU 仅接受 OpenHarmony 自签 profile/HAP，不使用绑定物理机 UDID 的 DevEco 调试 profile；首次 TCG 解包约 5.5 min 可能超过 app 180s 启动等待，二次启动可正常进首屏）。
 
 ## 文件
 

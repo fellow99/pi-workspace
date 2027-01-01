@@ -1,6 +1,6 @@
 # 101-version-0.27.0 — 版本更新：0.27.0
 
-> 需求编号：`101-version-0.27.0` · 需求名称：版本更新：0.27.0 · 状态：规格完成，待用户确认冲突处置口径
+> 需求编号：`101-version-0.27.0` · 需求名称：版本更新：0.27.0 · 状态：已发布（四端本地构建 + VM/容器验证通过；四子工程已打本地 tag `v0.27.0`；CI 未推送）
 > 上游 release：https://github.com/agegr/pi-web/releases/tag/v0.27.0
 > 日期：2027-01-01
 
@@ -102,3 +102,13 @@
 - 分支不改动；不推送到远端（除非用户另行要求）。
 - 敏感信息（API KEY / 测试 URL / 账号 / 密码 / 凭证）**禁止落盘任何仓库文件/文档/日志**；测试用 API Key 仅通过运行期环境变量或应用内存储注入。
 - 版本号：各壳 `0.27.0`，versionCode `2700`（major×10000 + minor×100 + patch = 0 + 27×100 + 0）。
+
+
+## 6. 执行结果摘要（2027-01-01）
+
+- 补丁：desktop 1 条 / ark 6 条 / android 6 条，全部重出到 `patches/v0.27.0/`；pristine v0.27.0 顺序 apply + 反序 reverse 干净；7 语言包键集/占位符一致；`tsc --noEmit` 通过。
+- 构建：Windows `Setup.exe` 355,054,592 B + `smoke-desktop` 10 PASS；Linux x64 交叉打包目录；OHOS 未签名 HAP 138,522,459 B / 调试签名 138,574,546 B（`pack.info` 2700/0.27.0）；Android debug 504,564,553 B / release 未签名 494,225,783 B（`aapt` 2700/0.27.0）。
+- 测试：Windows VM 与 Linux x64 容器 `probe-renderer` 均 7/7；四端基本功能四件套（DeepSeek Key / 沙箱工作区 / 文本对话 / 图片分析红圆识别，图片字节一致）全部通过；OHOS/Android 额外验证导出、选择器契约、终端能力边界与 codemode 形态。
+- 评审：`requesting-code-review` + `receiving-code-review` 完成，0 Critical / Important 全部修复，见 `logs/20270101-1/REVIEW_REPORT.md`。
+- 测试报告：`logs/20270101-1/TEST_REPORT.md`（凭据未落盘）。
+- 交付：四子工程更新 README/AGENTS/CI/官网并打本地 tag `v0.27.0`；父工程更新 README/docs/能力对照清单与子模块指针。

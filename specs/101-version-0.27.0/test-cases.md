@@ -53,7 +53,7 @@
 | Windows x64 | `tests/windows-x64`（Docker Desktop + dockur Windows 11 VM + KVM） | T1–T5 + T7/T8/T9/T10/T11/T12/T15 + C1–C6/C8/C9/C10/C11/C12 |
 | Linux x64 | `tests/linux-x64`（Docker noVNC + CDP） | T1–T5 + probe R1–R7 + 相关能力项 |
 | OHOS arm64 | `tests/ohos-arm64`（Docker + QEMU TCG） | ark 安装/启动/首屏/徽标 + T1–T5（按容器网络/性能实际可达范围）+ T7/T8/T9/T10/T13 |
-| Android arm64 | `tests/android-arm64` 需要 native arm64 宿主（Docker Desktop amd64 不可运行）；可经 192.168.0.119 宿主执行或登记原因 | T1–T5 + T7/T8/T13/C7 |
+| Android arm64 | `tests/android-arm64` 需要 native arm64 宿主（Docker Desktop amd64 不可运行）；可经内部 arm64 Linux 测试宿主（见 `tests/android-arm64/README.md`）执行或登记原因 | T1–T5 + T7/T8/T13/C7 |
 
 ## 5. 通过标准
 

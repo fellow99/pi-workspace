@@ -48,7 +48,8 @@ The wrappers only **assemble**: the UI is reused 100% from upstream and no upstr
 `pi-desktop/docs/工程规划.md` §1.1–§1.2, `pi-desktop-ark/docs/000-工程规划.md`). Patch policy is counted **per edition**: the desktop shell ships **1** patch,
 and the HarmonyOS Edition applies its `pi-web` patches as
 idempotent, reversible files (`pi-desktop-ark/patches/v0.27.0/`, **6** at v0.27.0), and the Android Edition applies the
-parallel **6** idempotent patches in `pi-desktop-android/patches/v0.27.0/`. (The session-export guard was retired at
+parallel **6** idempotent patches in `pi-desktop-android/patches/v0.27.0/`. The archived Electron on HarmonyOS Edition
+kept its **3** registered patches at its last release `v0.26.1`. (The session-export guard was retired at
 v0.26.1 because upstream pi-web #2311 removed the CLI-spawn export path.)
 
 This repository itself contains no product code — it is the **container** that holds these projects, so every sibling
@@ -170,13 +171,13 @@ To advance the pinned commits, run `git submodule update --remote` and commit th
 | Item | Status |
 |---|---|
 | Upstream baseline | `pi` **v1.12.0** + `pi-web` **v0.27.0** (tags `v1.12.0`/`v0.27.0`) consumed by all three editions; pinned commits recorded per wrapper (`upstream.lock.json` / `runtime.lock.json`) |
-| `pi-desktop` | Version **0.27.0**; tag `v0.27.0`; local Windows build + smoke/probe + Docker container verification recorded under `logs/20270101-1/`; upstream worktree stays pristine after each build |
-| `pi-desktop-ark` · **HarmonyOS Edition** | Version **0.27.0** / `versionCode` **2700**; in-process Node `v24.2.0`, in-process Next server, ArkWeb front end, host bridge, permission/picker/notification; tag `v0.27.0`; local HAP build + OHOS Docker verification recorded under `logs/20270101-1/` |
-| `pi-desktop-android` · **Android Edition** | Version **0.27.0** / `versionCode` **2700**; in-process Node **26.13.0** (small-ICU) via Maven Central `node-runtime`, system WebView, 6 idempotent patches (`patches/v0.27.0/`); tag `v0.27.0`; local debug/release APK build + verification recorded under `logs/20270101-1/` |
+| `pi-desktop` | Version **0.27.0**; tag `v0.27.0`; Windows build (`Setup.exe` 355,054,592 B) + `smoke-desktop` 10 PASS + Windows VM probe 7/7 + Linux x64 container probe 7/7, basic key/workspace/text/image checks passed; upstream worktree stays pristine after each build |
+| `pi-desktop-ark` · **HarmonyOS Edition** | Version **0.27.0** / `versionCode` **2700**; in-process Node `v24.2.0`, in-process Next server, ArkWeb front end, host bridge, permission/picker/notification; tag `v0.27.0`; local HAP build (unsigned 138,522,459 B / debug-signed 138,574,546 B) + OHOS QEMU container startup/basic chat/image/export verification passed (first TCG extraction slow; second launch ready in 87 s) |
+| `pi-desktop-android` · **Android Edition** | Version **0.27.0** / `versionCode` **2700**; in-process Node **26.13.0** (small-ICU) via Maven Central `node-runtime`, system WebView, 6 idempotent patches (`patches/v0.27.0/`); tag `v0.27.0`; local debug (504,564,553 B) / release unsigned (494,225,783 B) APK build + Redroid Android 14 arm64 basic key/workspace/text/image/export/PTY verification passed |
 | Runtime packages | HarmonyOS: `@fellow99/node-bridge` **0.1.0** + `@fellow99/node-runtime` **24.2.0** (ohpm); Android: `aosp-node-bridge` **0.2.0** + `io.github.fellow99:node-runtime` **26.13.0** (Maven Central) |
 | `pi-desktop-hos` · **Electron on HarmonyOS Edition** | **Archived / no longer maintained** — removed from this workspace; last release was version **0.26.1** ([github.com/fellow99/pi-desktop-hos](https://github.com/fellow99/pi-desktop-hos)) |
-| Upstream changes | **1** patch in the desktop shell · **6** idempotent patches in the HarmonyOS Edition · **6** in the Android Edition — no upstream source is forked |
-| `pi-desktop-website` | Static two-page site (`index.html` / `index_zh.html`, no framework, zero external requests), deployed to GitHub Pages via GitHub Actions |
+| Upstream changes | **1** patch in the desktop shell · **6** idempotent patches in the HarmonyOS Edition · **6** in the Android Edition (archived Electron on HarmonyOS Edition kept **3** at v0.26.1) — no upstream source is forked |
+| `pi-desktop-website` | Static two-page site (`index.html` / `index_zh.html`, no framework, zero external requests), updated to 0.27.0 and tagged `v0.27.0`; GitHub Pages deployment via Actions pending push |
 | This repo | Bilingual README (`README.md` English / `README_zh.md` Chinese) + MIT `LICENSE`; `assets/` and `harmonypc-electron-versions/` are local plain directories, untracked |
 
 The authoritative word on capabilities and verification state is each product repo's own documentation — this file is
