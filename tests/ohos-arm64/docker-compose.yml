@@ -1,0 +1,37 @@
+# OHOS arm64 (qemu-arm64-linux-full) Docker 测试环境
+#
+# 位置：pi-workspace/tests/ohos-arm64（父工程 tests 目录）
+# 镜像：fellow99/ohos-arm64-qemu:6.1-lts（构建源：d:\docker-workspace\ohos-arm64-qemu\）
+# 说明：amd64 Docker 容器内用 QEMU TCG 启动 arm64 OpenHarmony-6.1-LTS full 镜像，
+#       无需 /dev/kvm / privileged；QEMU VNC 经 noVNC 提供网页界面；hdc 通过 TCP 映射。
+#
+# 用法（在本目录）：
+#   docker compose up -d
+#   ./smoke.sh                 # 基础环境检查（免锁屏启动/nwebspawn/hdc/截图/noVNC）
+#   ARK_CHECK=1 ./smoke.sh     # 追加 pi-desktop-ark 启动与首屏检查
+#   docker compose down
+#
+# 重置到黄金基线（已装 PiDesktopArk + 已解包 payload）：
+#   FORCE_RESET=1 docker compose up -d --force-recreate
+#
+# 安全：所有端口只绑宿主 127.0.0.1；noVNC/hdc 无鉴权，不要改为 0.0.0.0。
+
+services:
+  ohos:
+    image: ${OHOS_ARM64_IMAGE:-fellow99/ohos-arm64-qemu:6.1-lts}
+    platform: linux/amd64
+    container_name: pi-desktop-ohos-arm64
+    ports:
+      - "127.0.0.1:${OHOS_NOVNC_PORT:-6082}:6080"   # noVNC 网页
+      - "127.0.0.1:${OHOS_HDC_PORT:-15555}:5555"    # hdc（宿主 hdc.exe tconn 127.0.0.1:15555）
+    volumes:
+      - ohos-data:/data
+      # 可选：需要重新安装 PiDesktopArk HAP 时只读挂载
+      # - "${PI_DESKTOP_ARK_HAP:-D:/oh-workspace/qemu-arm64-linux-full/scripts/pi-desktop-ark-release-signed.hap}:/opt/ohos/artifacts/pi-desktop-ark.hap:ro"
+    environment:
+      QEMU_SMP: "4"
+      QEMU_MEM_MB: "4096"
+      FORCE_RESET: "0"
+
+volumes:
+  ohos-data:
