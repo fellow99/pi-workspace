@@ -1,6 +1,6 @@
 {
   "name": "@pi-agent-hub/pi-plugin-session-relocate",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Pi Desktop 插件：工作目录迁移及会话迁移（原地迁移会话 JSONL + 可选隐藏说明 + 项目批量迁移）",
   "license": "MIT",
@@ -12,9 +12,16 @@
     "contract": 1,
     "node": "./dist/index.js",
     "ui": "./dist/ui.js",
-    "slots": ["panel"],
+    "slots": [
+      "panel"
+    ],
     "runtime": "inprocess",
-    "permissions": ["piweb.api", "native.dialog", "fs.read", "fs.write"],
+    "permissions": [
+      "piweb.api",
+      "native.dialog",
+      "fs.read",
+      "fs.write"
+    ],
     "description": "会话与项目工作目录原地迁移（保留 session id 与历史）"
   },
   "files": [

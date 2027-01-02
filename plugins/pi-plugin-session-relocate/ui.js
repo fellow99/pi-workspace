@@ -346,6 +346,154 @@ function summarizeError(t, failure, fallbackKey) {
   return detail || t(fallbackKey);
 }
 
+const STYLE = `
+  :root { color-scheme: normal; }
+  html, body { margin: 0; padding: 0; background: var(--bg, #171717); color: var(--text, #ddd); }
+  * { box-sizing: border-box; }
+  .sr-root {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 16px clamp(6px, 3vw, 24px) 32px;
+    display: flex;
+    flex-direction: column;
+    color: var(--text, #ddd);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .sr-header { display: flex; flex-direction: column; gap: 5px; }
+  .sr-title { margin: 0; color: var(--text, #ddd); font-size: 15px; font-weight: 650; line-height: 1.35; }
+  .sr-subtitle { color: var(--text-dim, #888); font-size: 11px; line-height: 1.5; }
+  .sr-section { margin-top: 28px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .sr-section:empty, .sr-status:empty { display: none; }
+  .sr-section-title { margin: 0; color: var(--text-dim, #888); font-size: 11px; font-weight: 600; line-height: 1.35; text-transform: uppercase; }
+  .sr-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .sr-field-label { color: var(--text-muted, #999); font-size: 11px; font-weight: 500; line-height: 1.35; }
+  .sr-input, .sr-select {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    padding: 0 11px;
+    border: 1px solid var(--border, #444);
+    border-radius: 6px;
+    outline: none;
+    background: var(--bg-panel, #222);
+    color: var(--text, #ddd);
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .sr-select { appearance: none; padding-right: 30px;
+    background-image:
+      linear-gradient(45deg, transparent 40%, var(--text-dim, #888) 40%, var(--text-dim, #888) 60%, transparent 60%),
+      linear-gradient(-45deg, transparent 40%, var(--text-dim, #888) 40%, var(--text-dim, #888) 60%, transparent 60%);
+    background-size: 5px 5px;
+    background-position: right 15px center, right 10px center;
+    background-repeat: no-repeat;
+  }
+  .sr-input:focus, .sr-select:focus { border-color: var(--accent, #7aa2f7); outline: 2px solid var(--accent, #7aa2f7); outline-offset: -1px; }
+  .sr-mono { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); }
+  .sr-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .sr-row > .sr-input { flex: 1; }
+  .sr-segmented {
+    display: inline-flex;
+    align-self: flex-start;
+    margin-top: 22px;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border, #444);
+    border-radius: 6px;
+    background: var(--bg-panel, #222);
+  }
+  .sr-segment {
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-muted, #999);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .sr-segment:hover { color: var(--text, #ddd); background: var(--bg-hover, #2a2a2a); }
+  .sr-segment.is-active { background: var(--bg-selected, var(--bg-hover, #333)); color: var(--text, #ddd); font-weight: 600; }
+  .sr-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid var(--border, #444);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-muted, #999);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .sr-button:hover:not(:disabled) { border-color: var(--border, #444); background: var(--bg-hover, #2a2a2a); color: var(--text, #ddd); }
+  .sr-button:focus-visible { outline: 2px solid var(--accent, #7aa2f7); outline-offset: 2px; }
+  .sr-button:disabled { cursor: default; opacity: 0.5; }
+  .sr-button-primary { border-color: var(--accent, #7aa2f7); background: var(--accent, #7aa2f7); color: #fff; font-weight: 600; }
+  .sr-button-primary:hover:not(:disabled) { border-color: var(--accent, #7aa2f7); background: var(--accent, #7aa2f7); color: #fff; filter: brightness(1.08); }
+  .sr-actions { margin-top: 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .sr-actions-end { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  .sr-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--border, #444);
+    border-radius: 8px;
+    background: var(--bg-panel, #222);
+    min-width: 0;
+  }
+  .sr-card-title { color: var(--text, #ddd); font-size: 13px; font-weight: 650; line-height: 1.35; }
+  .sr-grid { display: grid; grid-template-columns: minmax(96px, 130px) minmax(0, 1fr); gap: 9px 14px; font-size: 12px; line-height: 1.45; }
+  .sr-grid-label { color: var(--text-dim, #888); }
+  .sr-grid-value { min-width: 0; overflow-wrap: anywhere; }
+  .sr-row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .sr-list { display: flex; flex-direction: column; gap: 8px; }
+  .sr-plan-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 9px 10px;
+    border: 1px solid var(--border, #444);
+    border-radius: 6px;
+    background: var(--bg, #171717);
+    cursor: pointer;
+  }
+  .sr-plan-row.is-disabled { opacity: 0.65; cursor: default; }
+  .sr-plan-row input[type="checkbox"], .sr-check input[type="checkbox"] { margin: 2px 0 0; flex-shrink: 0; accent-color: var(--accent, #7aa2f7); }
+  .sr-plan-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+  .sr-plan-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .sr-plan-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .sr-plan-status { color: var(--text-dim, #888); font-size: 10px; margin-left: auto; flex-shrink: 0; text-align: right; }
+  .sr-plan-path { font-size: 11px; color: var(--text-muted, #999); overflow-wrap: anywhere; }
+  .sr-hint { color: var(--text-dim, #888); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+  .sr-hint.is-danger { color: var(--danger, #e06c75); }
+  .sr-check { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; cursor: pointer; }
+  .sr-check.is-disabled { cursor: default; }
+  .sr-check-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .sr-check-title { color: var(--text, #ddd); }
+  .sr-alert { color: var(--danger, #e06c75); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+  .sr-muted { color: var(--text-dim, #888); font-size: 12px; }
+  .sr-result-card.is-error { border-color: rgba(239, 68, 68, 0.45); }
+  .sr-result-card.is-success { border-color: var(--success, #4caf50); }
+  .sr-result-title { font-size: 13px; font-weight: 650; }
+  .sr-result-title.is-success { color: var(--success, #4caf50); }
+  .sr-result-title.is-error { color: var(--danger, #e06c75); }
+  .sr-result-heading { font-size: 11px; font-weight: 600; color: var(--danger, #e06c75); }
+  .sr-result-heading.is-warning { color: var(--warning, #e5c07b); }
+  .sr-result-list { margin: 0; padding-left: 18px; font-size: 11px; color: var(--text-muted, #999); overflow-wrap: anywhere; }
+  .sr-status { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+`;
+
 export default function mount(element, ctx) {
   const locale = pickLocale(ctx.locale);
   const dictionary = MESSAGES[locale] || MESSAGES.en;
@@ -385,33 +533,22 @@ export default function mount(element, ctx) {
     failed: [],
   };
 
-  const root = el("div", {
-    className: "sr-root",
-    style: {
-      display: "flex",
-      flexDirection: "column",
-      gap: "12px",
-      fontSize: "13px",
-      lineHeight: "1.45",
-      color: "var(--text, #ddd)",
-      minWidth: 0,
-    },
-  });
-  const header = el("div", { style: { display: "flex", flexDirection: "column", gap: "4px" } }, [
-    el("div", { text: t("title"), style: { fontSize: "15px", fontWeight: "650", color: "var(--accent, #7aa2f7)" } }),
-    el("div", { text: t("subtitle"), style: { fontSize: "11px", color: "var(--text-muted, #999)" } }),
+  const root = el("div", { className: "sr-root" }, [el("style", { text: STYLE })]);
+  const header = el("div", { className: "sr-header" }, [
+    el("h2", { className: "sr-title", text: t("title") }),
+    el("div", { className: "sr-subtitle", text: t("subtitle") }),
   ]);
 
-  const modeBar = el("div", { style: { display: "flex", gap: "6px" } });
+  const modeBar = el("div", { className: "sr-segmented" });
   const modeSessionButton = el("button", { type: "button", on: { click: () => setMode("session") } });
   const modeProjectButton = el("button", { type: "button", on: { click: () => setMode("project") } });
   modeBar.append(modeSessionButton, modeProjectButton);
 
-  const sourceHost = el("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } });
+  const sourceHost = el("div", { className: "sr-section" });
   const targetInput = el("input", {
     type: "text",
+    className: "sr-input sr-mono",
     attrs: { placeholder: t("targetPlaceholder"), spellcheck: "false" },
-    style: { flex: 1, minWidth: 0, fontFamily: "var(--font-mono, monospace)", fontSize: "12px" },
     on: {
       input: () => {
         state.targetPath = targetInput.value;
@@ -420,23 +557,23 @@ export default function mount(element, ctx) {
       },
     },
   });
-  const browseButton = el("button", { type: "button", text: t("browse"), on: { click: () => void pickDirectory() } });
-  const targetRow = el("div", { style: { display: "flex", gap: "6px", alignItems: "center" } }, [targetInput, browseButton]);
-  const targetBlock = el("div", { style: { display: "flex", flexDirection: "column", gap: "4px" } }, [
-    el("div", { text: t("target"), style: { fontSize: "12px", fontWeight: "600" } }),
+  const browseButton = el("button", { type: "button", className: "sr-button", text: t("browse"), on: { click: () => void pickDirectory() } });
+  const targetRow = el("div", { className: "sr-row" }, [targetInput, browseButton]);
+  const targetBlock = el("div", { className: "sr-section" }, [
+    el("div", { className: "sr-section-title", text: t("target") }),
     targetRow,
   ]);
 
   const previewButton = el("button", {
     type: "button",
+    className: "sr-button sr-button-primary",
     on: { click: () => void handlePreview() },
-    style: { alignSelf: "flex-start", fontWeight: "600" },
   });
-  const controlsRow = el("div", { style: { display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" } }, [previewButton]);
+  const controlsRow = el("div", { className: "sr-actions" }, [previewButton]);
 
-  const statusHost = el("div", { style: { display: "flex", flexDirection: "column", gap: "4px" } });
-  const previewHost = el("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } });
-  const resultHost = el("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } });
+  const statusHost = el("div", { className: "sr-status" });
+  const previewHost = el("div", { className: "sr-section" });
+  const resultHost = el("div", { className: "sr-section" });
 
   root.append(header, modeBar, sourceHost, targetBlock, controlsRow, statusHost, previewHost, resultHost);
   element.append(root);
@@ -519,8 +656,11 @@ export default function mount(element, ctx) {
       : null;
   }
 
-  function selectStyle() {
-    return { width: "100%", minWidth: 0, fontSize: "12px" };
+  function fieldEl(label, control) {
+    return el("div", { className: "sr-field" }, [
+      el("div", { className: "sr-field-label", text: label }),
+      control,
+    ]);
   }
 
   function renderSource() {
@@ -531,23 +671,23 @@ export default function mount(element, ctx) {
     styleTab(modeProjectButton, state.mode === "project");
 
     if (state.loadingCatalogue) {
-      sourceHost.append(el("div", { text: t("loading"), style: { fontSize: "12px", color: "var(--text-dim, #888)" } }));
+      sourceHost.append(el("div", { className: "sr-muted", text: t("loading") }));
       return;
     }
     if (state.catalogueError) {
-      sourceHost.append(el("div", { text: state.catalogueError, style: { fontSize: "12px", color: "var(--danger, #e06c75)" } }));
+      sourceHost.append(el("div", { className: "sr-alert", text: state.catalogueError }));
       return;
     }
     const projects = projectList();
     if (projects.length === 0) {
-      sourceHost.append(el("div", { text: t("noProjects"), style: { fontSize: "12px", color: "var(--text-dim, #888)" } }));
+      sourceHost.append(el("div", { className: "sr-muted", text: t("noProjects") }));
       return;
     }
     ensureSelection();
     const projectSelect = el(
       "select",
       {
-        style: selectStyle(),
+        className: "sr-select",
         on: {
           change: () => {
             state.selectedProjectKey = projectSelect.value;
@@ -568,19 +708,19 @@ export default function mount(element, ctx) {
         return option;
       }),
     );
-    sourceHost.append(el("div", { text: t("project"), style: { fontSize: "11px", color: "var(--text-muted, #999)" } }), projectSelect);
+    sourceHost.append(el("div", { className: "sr-section-title", text: t("source") }), fieldEl(t("project"), projectSelect));
 
     if (state.mode === "session") {
       const current = projects.find((project) => project.key === state.selectedProjectKey);
       const sessions = current ? current.sessions : [];
       if (sessions.length === 0) {
-        sourceHost.append(el("div", { text: t("noSessions"), style: { fontSize: "12px", color: "var(--text-dim, #888)" } }));
+        sourceHost.append(el("div", { className: "sr-muted", text: t("noSessions") }));
         return;
       }
       const sessionSelect = el(
         "select",
         {
-          style: selectStyle(),
+          className: "sr-select",
           on: {
             change: () => {
               state.selectedSessionId = sessionSelect.value;
@@ -600,33 +740,24 @@ export default function mount(element, ctx) {
           return option;
         }),
       );
-      sourceHost.append(
-        el("div", { text: t("session"), style: { fontSize: "11px", color: "var(--text-muted, #999)" } }),
-        sessionSelect,
-      );
+      sourceHost.append(fieldEl(t("session"), sessionSelect));
     }
   }
 
   function styleTab(button, active) {
-    button.style.padding = "4px 10px";
-    button.style.fontSize = "12px";
-    button.style.borderRadius = "6px";
-    button.style.border = "1px solid var(--border, #444)";
-    button.style.cursor = "pointer";
-    button.style.background = active ? "var(--accent, #7aa2f7)" : "var(--bg-panel, #222)";
-    button.style.color = active ? "var(--bg, #111)" : "var(--text-muted, #999)";
-    button.style.fontWeight = active ? "600" : "400";
+    button.className = active ? "sr-segment is-active" : "sr-segment";
+    button.setAttribute("aria-pressed", active ? "true" : "false");
   }
 
   function renderStatus() {
     statusHost.replaceChildren();
     if (state.loadingCatalogue) return;
     if (state.catalogueError) {
-      statusHost.append(el("div", { text: state.catalogueError, style: { fontSize: "12px", color: "var(--danger, #e06c75)" } }));
+      statusHost.append(el("div", { className: "sr-alert", text: state.catalogueError }));
       return;
     }
     if (state.actionError) {
-      statusHost.append(el("div", { role: "alert", text: state.actionError, style: { fontSize: "12px", color: "var(--danger, #e06c75)", overflowWrap: "anywhere" } }));
+      statusHost.append(el("div", { className: "sr-alert", role: "alert", text: state.actionError }));
     }
   }
 
@@ -644,7 +775,7 @@ export default function mount(element, ctx) {
     previewHost.replaceChildren();
     if (!state.plan) {
       if (state.previewError) {
-        previewHost.append(el("div", { role: "alert", text: state.previewError, style: { fontSize: "12px", color: "var(--danger, #e06c75)", overflowWrap: "anywhere" } }));
+        previewHost.append(el("div", { className: "sr-alert", role: "alert", text: state.previewError }));
       }
       return;
     }
@@ -656,36 +787,26 @@ export default function mount(element, ctx) {
       .map((family) => family.rootSessionId);
     const allSelected = readyFamilies.length > 0 && selectedIds.length === readyFamilies.length;
 
-    const card = el("div", {
-      style: {
-        display: "flex",
-        flexDirection: "column",
-        gap: "8px",
-        padding: "10px",
-        border: "1px solid var(--border, #444)",
-        borderRadius: "8px",
-        background: "var(--bg-panel, #1e1e1e)",
-      },
-    });
-    card.append(el("div", { text: t("previewTitle"), style: { fontSize: "12px", fontWeight: "650" } }));
+    const card = el("div", { className: "sr-card" });
+    card.append(el("div", { className: "sr-card-title", text: t("previewTitle") }));
 
-    const meta = el("div", { style: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: "3px 8px", fontSize: "11px" } });
+    const meta = el("div", { className: "sr-grid" });
     if (plan.sourceRoot) {
       meta.append(
-        el("span", { text: t("sourceRoot"), style: { color: "var(--text-dim, #888)" } }),
-        el("code", { text: plan.sourceRoot, style: { fontFamily: "var(--font-mono, monospace)", overflowWrap: "anywhere" } }),
+        el("span", { className: "sr-grid-label", text: t("sourceRoot") }),
+        el("code", { className: "sr-grid-value sr-mono", text: plan.sourceRoot }),
       );
     }
     meta.append(
-      el("span", { text: t("targetCwd"), style: { color: "var(--text-dim, #888)" } }),
-      el("code", { text: plan.targetCwd, style: { fontFamily: "var(--font-mono, monospace)", overflowWrap: "anywhere" } }),
+      el("span", { className: "sr-grid-label", text: t("targetCwd") }),
+      el("code", { className: "sr-grid-value sr-mono", text: plan.targetCwd }),
     );
     card.append(meta);
 
-    const listHeader = el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" } }, [
-      el("div", { text: t("families"), style: { fontSize: "12px", fontWeight: "600" } }),
+    const listHeader = el("div", { className: "sr-row-between" }, [
+      el("div", { className: "sr-card-title", text: t("families") }),
     ]);
-    const selectAllLabel = el("label", { style: { display: "inline-flex", alignItems: "center", gap: "5px", fontSize: "11px", color: "var(--text-muted, #999)", cursor: readyFamilies.length > 0 ? "pointer" : "default" } }, [
+    const selectAllLabel = el("label", { className: "sr-check", style: { fontSize: "11px", color: "var(--text-muted, #999)", cursor: readyFamilies.length > 0 ? "pointer" : "default" } }, [
       el("input", {
         type: "checkbox",
         attrs: { "aria-label": t("selectAll") },
@@ -713,23 +834,13 @@ export default function mount(element, ctx) {
     listHeader.append(selectAllLabel);
     card.append(listHeader);
 
-    const list = el("div", { style: { display: "flex", flexDirection: "column", gap: "6px" } });
+    const list = el("div", { className: "sr-list" });
     for (const family of plan.families) {
       const canSelect = family.status === "ready";
       const checked = canSelect && state.selectedRootIds.has(family.rootSessionId);
       const statusText = familyStatusText(family);
       const row = el("label", {
-        style: {
-          display: "flex",
-          alignItems: "flex-start",
-          gap: "8px",
-          padding: "7px 8px",
-          border: "1px solid var(--border, #444)",
-          borderRadius: "6px",
-          background: "var(--bg, #171717)",
-          opacity: canSelect ? 1 : 0.65,
-          cursor: canSelect && !busy ? "pointer" : "default",
-        },
+        className: `sr-plan-row${canSelect ? "" : " is-disabled"}`,
       });
       const checkbox = el("input", {
         type: "checkbox",
@@ -747,27 +858,27 @@ export default function mount(element, ctx) {
       });
       checkbox.checked = checked;
       checkbox.disabled = !canSelect || busy;
-      const text = el("span", { style: { minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: "2px", fontSize: "12px" } }, [
-        el("span", { style: { display: "flex", alignItems: "center", gap: "6px", minWidth: 0 } }, [
+      const text = el("span", { className: "sr-plan-text" }, [
+        el("span", { className: "sr-plan-title-row" }, [
           el("span", {
+            className: "sr-plan-title",
             text: family.title || family.rootSessionId,
-            style: { fontWeight: "600", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
           }),
           statusText
-            ? el("span", { text: statusText, style: { color: "var(--text-dim, #888)", fontSize: "10px", marginLeft: "auto", flexShrink: 0, textAlign: "right" } })
+            ? el("span", { className: "sr-plan-status", text: statusText })
             : null,
         ]),
         el("code", {
+          className: "sr-plan-path sr-mono",
           text: `${family.oldCwd} → ${family.newCwd ?? t("unmappedTarget")}`,
-          style: { fontFamily: "var(--font-mono, monospace)", fontSize: "11px", color: "var(--text-muted, #999)", overflowWrap: "anywhere" },
         }),
         family.members.length > 1
-          ? el("span", { text: t("membersCount", { count: family.members.length - 1 }), style: { fontSize: "10px", color: "var(--text-dim, #888)" } })
+          ? el("span", { className: "sr-hint", text: t("membersCount", { count: family.members.length - 1 }) })
           : null,
         Array.isArray(family.externalReferences) && family.externalReferences.length > 0
           ? el("span", {
+              className: `sr-hint${refHasRunning(family) ? " is-danger" : ""}`,
               text: `${t("externalRef")}: ${family.externalReferences.map((ref) => `${ref.title || ref.sessionId} (${ref.running ? t("externalRefRunning") : t("externalRefUpdate")})`).join(", ")}`,
-              style: { fontSize: "10px", color: refHasRunning(family) ? "var(--danger, #e06c75)" : "var(--text-dim, #888)", overflowWrap: "anywhere" },
             })
           : null,
       ]);
@@ -786,22 +897,23 @@ export default function mount(element, ctx) {
     });
     noteCheckbox.checked = state.includeNote;
     noteCheckbox.disabled = busy;
-    const noteLabel = el("label", { style: { display: "flex", alignItems: "flex-start", gap: "8px", fontSize: "12px", cursor: busy ? "default" : "pointer" } }, [
+    const noteLabel = el("label", { className: `sr-check${busy ? " is-disabled" : ""}` }, [
       noteCheckbox,
-      el("span", { style: { display: "flex", flexDirection: "column", gap: "2px" } }, [
-        el("span", { text: t("noteLabel") }),
-        el("span", { text: t("noteHint"), style: { color: "var(--text-dim, #888)", fontSize: "10px" } }),
+      el("span", { className: "sr-check-text" }, [
+        el("span", { className: "sr-check-title", text: t("noteLabel") }),
+        el("span", { className: "sr-hint", text: t("noteHint") }),
       ]),
     ]);
     card.append(noteLabel);
 
     if (state.previewError) {
-      card.append(el("div", { role: "alert", text: state.previewError, style: { fontSize: "12px", color: "var(--danger, #e06c75)", overflowWrap: "anywhere" } }));
+      card.append(el("div", { className: "sr-alert", role: "alert", text: state.previewError }));
     }
 
-    const buttons = el("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px" } });
+    const buttons = el("div", { className: "sr-actions-end" });
     const cancelButton = el("button", {
       type: "button",
+      className: "sr-button",
       text: t("cancel"),
       on: {
         click: () => {
@@ -820,9 +932,9 @@ export default function mount(element, ctx) {
     cancelButton.disabled = busy;
     const confirmButton = el("button", {
       type: "button",
+      className: "sr-button sr-button-primary",
       text: state.executing ? t("confirming") : t("confirm", { count: selectedIds.length }),
       on: { click: () => void handleConfirm(selectedIds) },
-      style: { border: 0, background: "var(--accent, #7aa2f7)", color: "var(--bg, #111)", fontWeight: "600" },
     });
     confirmButton.disabled = busy || selectedIds.length === 0;
     buttons.append(cancelButton, confirmButton);
@@ -834,38 +946,28 @@ export default function mount(element, ctx) {
     resultHost.replaceChildren();
     if (!state.result) return;
     const result = state.result;
-    const card = el("div", {
-      style: {
-        display: "flex",
-        flexDirection: "column",
-        gap: "6px",
-        padding: "10px",
-        border: "1px solid var(--success, #4caf50)",
-        borderRadius: "8px",
-        background: "var(--bg-panel, #1e1e1e)",
-      },
-    });
     const partial = Boolean(state.actionError);
+    const card = el("div", { className: `sr-card sr-result-card ${partial ? "is-error" : "is-success"}` });
     card.append(el("div", {
+      className: `sr-result-title ${partial ? "is-error" : "is-success"}`,
       text: partial ? t("moveError") : t("resultTitle"),
-      style: { fontSize: "12px", fontWeight: "650", color: partial ? "var(--danger, #e06c75)" : "var(--success, #4caf50)" },
     }));
-    card.append(el("div", { text: t("movedCount", { count: result.moved?.length ?? 0 }), style: { fontSize: "12px" } }));
+    card.append(el("div", { text: t("movedCount", { count: result.moved?.length ?? 0 }) }));
     if (Array.isArray(state.failed) && state.failed.length > 0) {
-      card.append(el("div", { text: t("failedItems"), style: { fontSize: "11px", fontWeight: "600", color: "var(--danger, #e06c75)" } }));
-      const failures = el("ul", { style: { margin: 0, paddingLeft: "18px", fontSize: "11px", color: "var(--text-muted, #999)" } });
+      card.append(el("div", { className: "sr-result-heading", text: t("failedItems") }));
+      const failures = el("ul", { className: "sr-result-list" });
       for (const item of state.failed) {
         failures.append(el("li", { text: `${item.sessionId}: ${item.error}` }));
       }
       card.append(failures);
     }
     if (Array.isArray(result.warnings) && result.warnings.length > 0) {
-      card.append(el("div", { text: t("warnings"), style: { fontSize: "11px", fontWeight: "600", color: "var(--warning, #e5c07b)" } }));
-      const warnings = el("ul", { style: { margin: 0, paddingLeft: "18px", fontSize: "11px", color: "var(--text-muted, #999)" } });
+      card.append(el("div", { className: "sr-result-heading is-warning", text: t("warnings") }));
+      const warnings = el("ul", { className: "sr-result-list" });
       for (const warning of result.warnings) warnings.append(el("li", { text: warning }));
       card.append(warnings);
     }
-    card.append(el("div", { text: t("hintReload"), style: { fontSize: "11px", color: "var(--text-dim, #888)" } }));
+    card.append(el("div", { className: "sr-hint", text: t("hintReload") }));
     resultHost.append(card);
   }
 
