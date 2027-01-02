@@ -135,9 +135,9 @@ git submodule update --init --recursive   # 拉取/刷新全部固定版本的 s
 | 项 | 现状 |
 |---|---|
 | 上游基线 | 三版共同消费 `pi` **v1.12.0** + `pi-web` **v0.27.0**（tags `v1.12.0`/`v0.27.0`）；各封装以 `upstream.lock.json` / `runtime.lock.json` 记录锁定 |
-| `pi-desktop` | 版本 **0.27.0**；tag `v0.27.0` → CI **绿**（CI + Release，12 个资产：Windows `Setup.exe` 351,441,920 B、macOS dmg、Linux x64+arm64 zip/deb/rpm）；本地 Windows 构建 + `smoke-desktop` 10 PASS + Windows VM 探针 7/7 + Linux x64 容器探针 7/7，基本功能 Key/工作区/文本/图片通过；每次构建后上游工作树保持 pristine |
-| `pi-desktop-ark` · **HarmonyOS 版** | 版本 **0.27.0** / `versionCode` **2700**；进程内 Node `v24.2.0`、进程内 Next 服务、ArkWeb 前端、宿主桥、权限/选择器/通知；tag `v0.27.0` → CI **绿**（未签名 HAP **141,154,521 B** 作为 v0.27.0 Release 资产发布）；本地 HAP 构建 + OHOS QEMU 容器启动/基本对话/图片/导出验证通过（TCG 首次解包慢；二次启动 87s 就绪） |
-| `pi-desktop-android` · **Android 版** | 版本 **0.27.0** / `versionCode` **2700**；经 Maven Central `node-runtime` 使用进程内 Node **26.13.0**（small-ICU）、系统 WebView、6 条幂等补丁（`patches/v0.27.0/`）；tag `v0.27.0` → CI **绿**（release APK **516,263,859 B** 已发布）；本地 debug/release APK 构建 + Redroid Android 14 arm64 基本功能 Key/工作区/文本/图片/导出/PTY 验证通过 |
+| `pi-desktop` | 版本 **0.27.1**（基于 0.27.0 基线的补丁版本：插件平台第二轮 + Windows npm 安装修复）；tag `v0.27.1` → CI/Release 结果见 `specs/101-version-0.27.1/`。0.27.0 基线：CI **绿**（CI + Release，12 个资产）；本地 Windows 构建 + `smoke-desktop` 10 PASS + Windows VM 探针 7/7 + Linux x64 容器探针 7/7 |
+| `pi-desktop-ark` · **HarmonyOS 版** | 版本 **0.27.1** / `versionCode` **2701**（基于 0.27.0 基线的补丁版本）；tag `v0.27.1` → CI/Release 结果见 `specs/101-version-0.27.1/`。0.27.0 基线：CI **绿**、未签名 HAP 发布、OHOS QEMU 容器验证通过 |
+| `pi-desktop-android` · **Android 版** | 版本 **0.27.1** / `versionCode` **2701**（基于 0.27.0 基线的补丁版本）；tag `v0.27.1` → CI/Release 结果见 `specs/101-version-0.27.1/`。0.27.0 基线：CI **绿**、release APK 发布、Redroid Android 14 arm64 验证通过 |
 | 运行时包 | 鸿蒙：`@fellow99/node-bridge` **0.1.0** + `@fellow99/node-runtime` **24.2.0**（ohpm）；安卓：`aosp-node-bridge` **0.2.0** + `io.github.fellow99:node-runtime` **26.13.0**（Maven Central） |
 | `pi-desktop-hos` · **Electron on HarmonyOS 版** | **已停止维护并归档** —— 已移出本工程；最后发布版本为 **0.26.1**（[github.com/fellow99/pi-desktop-hos](https://github.com/fellow99/pi-desktop-hos)） |
 | 上游改动 | 桌面壳 **1 条** · HarmonyOS 版 **6 条** · Android 版 **6 条**幂等补丁（归档 Electron on HarmonyOS 版在 v0.26.1 保留 3 条）—— 均不 fork 上游源码 |
