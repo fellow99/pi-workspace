@@ -97,3 +97,13 @@ npm view @pi-agent-hub/pi-plugin-session-relocate@0.1.0 version dist.tarball \
 POST /api/platform-plugins
 { "action": "install", "source": "npm:@pi-agent-hub/pi-plugin-session-relocate@0.1.0" }
 ```
+
+
+---
+
+## 0.1.1 —— 右侧面板 UI 排版优化（2027-01-02）
+
+- 版本：`@pi-agent-hub/pi-plugin-session-relocate@0.1.1`（X.Y.Z 的 Z +1）。
+- 变更：`ui.js` 面板排版重做，参考 Settings › 常规配置表单（520px 居中栏、section 标题/说明、36px 输入与原生风格按钮、Settings 风格卡片/详情网格/分段切换）；功能与 i18n 键不变。
+- 验证：`npm run build` / `npm run check` / `npm test`（41/41）通过；本机打包态 UI 截图检查通过。
+- 发布：待手动执行 `npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>`，发布后校验 `npm view @pi-agent-hub/pi-plugin-session-relocate@0.1.1 version dist.tarball`。

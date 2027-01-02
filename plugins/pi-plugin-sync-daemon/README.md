@@ -1,6 +1,6 @@
 # @pi-agent-hub/pi-plugin-sync-daemon
 
-> 版本：`0.2.0` · 父工程规格：`specs/206-plugin-sync-daemon/`
+> 版本：`0.2.1` · 父工程规格：`specs/206-plugin-sync-daemon/`
 
 **Pi Desktop 专用同步插件**（PiDesktop 契约 v1）：把本机 pi 会话同步到 pi-agent-hub 中枢服务。
 插件本身只做接线——设置分区「中枢服务」+ 一个被监督的 `@pi-agent-hub/sync-daemon` 子进程；
@@ -66,26 +66,25 @@ npm test           # vitest：20 用例（config 生成 / 监督器退避序列�
 ```bash
 npm config set registry https://registry.npmjs.org/
 npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>
-npm view @pi-agent-hub/pi-plugin-sync-daemon@0.2.0 version dist.tarball --registry https://registry.npmjs.org/
+npm view @pi-agent-hub/pi-plugin-sync-daemon@0.2.1 version dist.tarball --registry https://registry.npmjs.org/
 ```
 
-当前状态：`0.2.0` 已通过 build / typecheck / test（20/20）/ `npm pack --dry-run`（34 files / 31.9 kB）；
-首次 `npm publish` 返回 `EOTP`（账号 `lnaigg` 需 2FA 一次性验证码），**尚未发布**；
-完整记录与待执行步骤见 `specs/206-plugin-sync-daemon/release.md`。
+当前版本：`0.2.1`（右侧面板 UI 排版重做，参考 Settings 常规配置表单；本机 build / typecheck / test（20/20）通过，待手动发布到 npm）。
+历史 `0.2.0` 的发布/暂存记录与待执行步骤见 `specs/206-plugin-sync-daemon/release.md`。
 
 E2E（本机 Docker hub + plugin-host harness）：见 `specs/206-plugin-sync-daemon/test-cases.md` §2
 （历史 E2E 工件位于源工程 pi-agent-hub `logs/20261211-1/e2e/`，phase 工件，不入库）。
 
 ## 安装到 Pi Desktop
 
-Pi Desktop 设置 → 插件（或 `pi-desktop plugin install npm:@pi-agent-hub/pi-plugin-sync-daemon@0.2.0`，发布完成后可用）：
+Pi Desktop 设置 → 插件（或 `pi-desktop plugin install npm:@pi-agent-hub/pi-plugin-sync-daemon@0.2.1`，发布完成后可用）：
 安装后启用，在「设置 → 中枢服务」填中枢地址与令牌即可。数据落在
 `~/.pi-desktop/plugins/pi-agent-hub__pi-plugin-sync-daemon/`（config / secrets / data/sync-daemon）。
 
 ## 迁移说明（自 @pi-agent-hub/pi-plugin-pi-desktop）
 
 本插件由 pi-agent-hub 工程 `packages/pi-plugin-pi-desktop`（v0.1.8）迁移至父工程 pi-workspace
-`plugins/pi-plugin-sync-daemon`，包名改为 `@pi-agent-hub/pi-plugin-sync-daemon`（v0.2.0）。
+`plugins/pi-plugin-sync-daemon`，包名改为 `@pi-agent-hub/pi-plugin-sync-daemon`（当前 v0.2.1）。
 
 - **插件 id 随之改变**：`pi-agent-hub__pi-plugin-pi-desktop` → `pi-agent-hub__pi-plugin-sync-daemon`，
   数据目录相应改变；**旧安装设置（中枢地址/令牌）不会自动迁移**，升级后需在「设置 → 中枢服务」重新填写。

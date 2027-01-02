@@ -76,3 +76,13 @@ npm view @pi-agent-hub/pi-plugin-sync-daemon@0.2.0 version dist.tarball dist-tag
 - 本文件 §1 / §3 改为已发布（发布时间/tarball/shasum/integrity）；
 - `README.md` / `README_zh.md` 安装说明状态；
 - `spec.md` / `plan.md` / `tasks.md`（T12）状态。
+
+
+---
+
+## 0.2.1 —— 右侧面板 UI 排版优化（2027-01-02）
+
+- 版本：`@pi-agent-hub/pi-plugin-sync-daemon@0.2.1`（X.Y.Z 的 Z +1）。
+- 变更：`src/ui.ts` 面板排版重做，参考 Settings › 常规配置表单（520px 居中栏、section 标题/说明、状态卡片与详情网格、Settings 风格按钮）；修正面板内 `hub.url` invoke 方法名（`hub.url`，不再 `ui:hub.url` 重复前缀）。
+- 验证：`npm run build` / `npm run typecheck` / `npm test`（20/20）通过；本机打包态 UI 截图检查通过。
+- 发布：待手动执行 `npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>`，发布后校验 `npm view @pi-agent-hub/pi-plugin-sync-daemon@0.2.1 version dist.tarball`。

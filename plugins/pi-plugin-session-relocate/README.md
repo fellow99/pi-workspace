@@ -1,6 +1,6 @@
 # @pi-agent-hub/pi-plugin-session-relocate
 
-> 版本：`0.1.0` · 发布目标：`https://registry.npmjs.org/`
+> 版本：`0.1.1` · 发布目标：`https://registry.npmjs.org/`
 
 Pi Desktop 插件（plugin-platform contract v1）：**工作目录迁移及会话迁移**。
 把 pi-web 上游 PR #2570 的「原地迁移会话 / 项目工作目录」能力实现为插件，不改 `pi` / `pi-web` / `pi-desktop` 子模块。
@@ -32,7 +32,7 @@ Pi Desktop 插件（plugin-platform contract v1）：**工作目录迁移及会�
 
 Pi Desktop v0.26.1+（已含 `P014-1` 插件平台补丁）。
 
-- npm 源（发布后）：`POST /api/platform-plugins` `{ "action": "install", "source": "npm:@pi-agent-hub/pi-plugin-session-relocate@0.1.0" }`
+- npm 源（发布后）：`POST /api/platform-plugins` `{ "action": "install", "source": "npm:@pi-agent-hub/pi-plugin-session-relocate@0.1.1" }`
 - 本地目录：`POST /api/platform-plugins` `{ "action": "install", "source": "<本目录绝对路径>" }`
 - 或通过插件宿主 `host.install(...)`
 - 启用后刷新页面，右面板出现插件标签页（插件 id：`pi-agent-hub__pi-plugin-session-relocate`）。
@@ -65,7 +65,7 @@ npm config set registry https://registry.npmjs.org/
 npm publish --access public --registry https://registry.npmjs.org/ --otp=<6位验证码>
 ```
 
-当前状态：`0.1.0` 已通过本地 build/check/test；npm registry 当前仅公开 `0.0.0-stage` 占位包（stub），`0.1.0` 处于 npm staged 状态未公开，重发返回 `E409 Cannot publish over previously staged version "0.1.0"`。需在 npmjs.com 完成 staged 发布的批准/生效后，校验 `latest=0.1.0` 并回写记录（`specs/205-plugin-session-relocate/release.md`）。
+当前版本：`0.1.1`（右侧面板 UI 排版重做，参考 Settings 常规配置表单；本机 build/check/test 通过，待手动发布到 npm）。历史 `0.1.0` 的发布/暂存记录见 `specs/205-plugin-session-relocate/release.md`。
 
 ## 运行基线 / 限制
 
