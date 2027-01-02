@@ -62,3 +62,22 @@
 - [x] T8-3 desktop 接线：utilityProcess wrapper 执行器（生成式脚本、退出即删）；ark/android 不注入 → `capability_unavailable`
 - [x] T8-4 R2 真机 spike：Electron 43.7.9 验证 `ELECTRON_RUN_AS_NODE` 退路 → 结论「不可用（Electron 28 起移除）」写入 `docs/014-插件机制.md` §5.3.1 与 plugin-host README §4
 - [x] T8-5 文档回写：`docs/014-插件机制.md`（宿主 API 示例按 as-built 校正 + 新增 §5.3.1）、plugin-host README、spec §2/§4/§8
+
+## T9 第二轮更新（2027-01-02：插件维护界面整合 / 面板重开入口 / Windows npm 安装修复）
+
+- [x] T9-1 父工程 `specs/014-plugin-platform/{spec,plan,tasks,test-cases}.md` 更新（FR-014-046/047/048/049/065）
+- [x] T9-2 `docs/014-插件机制.md` 与 `pi-desktop/patches/README.md` 登记本轮变更
+- [x] T9-3 三端 `specs/014-plugin-platform/spec.md` 更新
+- [x] T9-4 `pi-desktop/packages/plugin-host/src/installer.ts`：Windows `npm.cmd` 执行修复 + 单测
+- [x] T9-5 P014-1 补丁：`lib/plugin-registry.ts` 增加 `reopenPluginPanelTab` / 可重开清单
+- [x] T9-6 P014-1 补丁：新增 `components/PluginPanelsMenu.tsx` 并在 `AppShell.tsx` 右侧面板标签栏接入「插件」重开菜单
+- [x] T9-7 P014-1 补丁：`PluginsConfig.tsx` 混合平台插件（「平台」保存目标/列表分组/详情/启停/删除/引导文案）并刷新插件注册表
+- [x] T9-8 P014-1 补丁：i18n 七语言（en/zh-CN/zh-TW/ko/ru/ar/fr）新增键
+- [x] T9-9 重新生成 P014-1 补丁并同步到 ark / android 工程副本（三份一致）
+- [x] T9-10 plugin-host：`npm run build` + `npm test` 全绿
+- [x] T9-11 pi-desktop：`npm run typecheck` + `prepare-next`（补丁往返 + next build）+ `patches.mjs status` 为无补丁
+- [x] T9-12 pi-web：相关 node:test / `tsc --noEmit` 通过；`../pi-web` pristine
+- [x] T9-13 ark / android：补丁 apply/reverse 校验通过；可执行检查（`node --check` / 脚本语法/可用构建入口）
+- [x] T9-14 Windows x64 Docker 容器功能测试（`tests/windows-x64`）：平台插件维护界面 + 面板重开 + Windows npm 源安装
+- [x] T9-15 Code Review（`requesting-code-review` → `receiving-code-review`）并回写 `REVIEW_REPORT.md`
+- [x] T9-16 各仓库 Conventional Commits 提交（父工程只暂存本会话文件；子模块各自提交）

@@ -53,3 +53,35 @@
 | TC-F006 | 手机端（手机布局）设置分区三级导航正常 |
 | TC-F007 | 卸载（保留/清空）与禁用三部分同消 |
 | TC-F008 | 三端一致（desktop/ark/android） |
+
+## E. 第二轮更新（2027-01-02）
+
+### E1. 单元测试（plugin-host）
+
+| 编号 | 用例 | 期望 |
+|---|---|---|
+| TC-U015 | Windows 命令构造：`npm` 命令经 `cmd.exe /d /s /c` 执行，参数含空格路径被双引号包裹 | 命令行完整、无 `shell:true` 拼接口径缺陷 |
+| TC-U016 | 非 Windows 命令保持直接 `execFile("npm", args)` | 不经过 cmd |
+| TC-U017 | 真实 npm 安装（Windows 本机）：`installPlugin` 安装 `npm:` 源的最小夹具包 | 成功写入 `plugins-install/<id>/node_modules/...`，无 `spawn npm ENOENT` |
+
+### E2. UI / 集成（pi-web 补丁 + Windows x64 容器）
+
+| 编号 | 用例 | 期望 |
+|---|---|---|
+| TC-F009 | Settings › 插件 → 添加插件 → 保存目标包含「全局」「项目」「平台」 | 「平台」选项存在；选择后显示 `~/.pi-desktop/plugins.json`；安装走 `/api/platform-plugins` |
+| TC-F010 | 平台插件安装/启停/删除 | 左侧「平台」分组出现/消失；详情带平台标识；启停/删除调用平台 API，操作后注册表与面板标签刷新 |
+| TC-F011 | 平台宿主不可用（503） | 不显示平台分组/选项，不出现错误空入口；pi 包列表正常 |
+| TC-F012 | 关闭插件面板标签 | 标签移除；右侧面板标签栏出现「插件」入口/菜单 |
+| TC-F013 | 通过「插件」菜单重开面板 | 恢复并选中 `plugin:<id>`；`closedTabs` 清除；刷新页面后已关闭标签也恢复 |
+| TC-F014 | 无 `panel` 槽/全部禁用 | 不渲染「插件」空入口 |
+| TC-F015 | Windows x64：从 Settings › 插件 以「平台」安装 `npm:` 源 | 安装成功、无 `spawn npm ENOENT`、插件状态 running |
+| TC-F016 | 回归：pi 包（全局/项目）添加/启停/移除/更新 | 与上游行为一致，未受平台整合影响 |
+
+### E3. 构建与补丁纪律
+
+| 编号 | 用例 | 期望 |
+|---|---|---|
+| TC-B006 | P014-1 apply → reverse 往返 SHA-256 | 逐文件还原；`../pi-web` `git status --porcelain` 空 |
+| TC-B007 | `prepare-next` + `next build` + `tsc --noEmit` | 通过 |
+| TC-B008 | 三端补丁文件 SHA-256 一致 | desktop / ark / android 三份补丁逐字节相同 |
+| TC-B009 | plugin-host `npm run build` + `npm test` | 全绿 |

@@ -1,7 +1,7 @@
 # 014 — 插件机制（plugin-platform）功能规格
 
 > **需求编号:** 014-plugin-platform · **需求名称:** 插件机制
-> **Status:** Implemented（P1 契约 + desktop 端到端；移动两端适配已实现，构建验证见 §8）
+> **Status:** Implemented（P1 契约 + desktop 端到端；第二轮更新：插件维护界面整合 / 面板重开入口 / Windows npm 安装修复）
 > **设计依据（权威）:** 父工程 [`../../docs/014-插件机制.md`](../../docs/014-插件机制.md)（方案 C：pi-web 单一通用补丁 + 壳私有 Node 宿主 + marker 路由）
 > **涉及工程:** 父工程 / pi-desktop / pi-desktop-ark / pi-desktop-android
 > **编号说明:** 父工程 `0XX` = 公共模块，本需求为**跨工程公共模块**，故用 `014`；各子工程同名目录记录本端落点与验证状态。
@@ -24,14 +24,15 @@
 
 ### 1.2 范围
 
-**包含（本轮 P1）**
+**包含（本轮 P1 + 第二轮更新）**
 
 - 契约 v1：manifest schema、`PluginHostAPI`、UI 模块 API、网关协议、权限枚举。
 - 共享宿主包 `@fellow99/pi-desktop-plugin-host`（manifest/config/registry/installer/host/gateway/logs）。
-- pi-web 补丁 `P014-1`：`/api/plugins/**` 路由、插件注册表、面板标签页槽、设置分区**注册表化**、声明式设置表单、i18n ×4。
+- pi-web 补丁 `P014-1`：`/api/platform-plugins/**` 路由、插件注册表、面板标签页槽、设置分区**注册表化**、声明式设置表单、i18n ×7。
 - 三端接线：desktop（Electron 主进程，支持 isolated）、ark/android（进程内 Node，仅 inprocess）。
 - 一个示例插件 `hello-plugin`（随 desktop 仓库 `packages/`，不入产品包）。
 - 介绍文档更新：`README.md`、`README_zh.md`、`pi-desktop-website/index.html`、`index_zh.html`。
+- **第二轮更新**：`Settings › 插件` 维护界面混合 pi 包与平台插件（新增「平台」保存目标、列表混合枚举、平台插件详情/启停/删除走 `/api/platform-plugins` 流程）；右侧面板标签栏新增「插件」重开入口；Windows 下平台插件 npm 源安装修复 `spawn npm ENOENT`。
 
 **不包含**
 
@@ -81,11 +82,11 @@
 
 ### 2.4 通信机制
 
-- **FR-014-030** UI → 宿主：`POST /api/plugins/<id>/invoke`，体 `{method, params}`，返回 `{result}` 或 `{error:{code,message}}`；须与其它 route 同鉴权口径。
-- **FR-014-031** 宿主 → UI：`GET /api/plugins/events`（SSE），事件 `{plugin, channel, data}`；单条数据上限 64 KiB，超出 MUST 截断并报 `payload_too_large`。
+- **FR-014-030** UI → 宿主：`POST /api/platform-plugins/<id>/invoke`，体 `{method, params}`，返回 `{result}` 或 `{error:{code,message}}`；须与其它 route 同鉴权口径。
+- **FR-014-031** 宿主 → UI：`GET /api/platform-plugins/events`（SSE），事件 `{plugin, channel, data}`；单条数据上限 64 KiB，超出 MUST 截断并报 `payload_too_large`。
 - **FR-014-032** 宿主与 pi-web 路由 MUST 为**进程内函数调用**（不引入端口/协议）。
-- **FR-014-033** 插件 UI 模块经 `GET /api/plugins/<id>/ui` 提供：root 约束（realpath 防逃逸）、`.js/.mjs/.ts/.mts`、2 MiB 上限、mtime 缓存、禁止越出插件目录。
-- **FR-014-034** `GET /api/plugins` MUST 返回已装插件清单（id/name/version/slots/settings schema/状态/runtime），MUST NOT 返回 secrets 明文。
+- **FR-014-033** 插件 UI 模块经 `GET /api/platform-plugins/<id>/ui` 提供：root 约束（realpath 防逃逸）、`.js/.mjs/.ts/.mts`、2 MiB 上限、mtime 缓存、禁止越出插件目录。
+- **FR-014-034** `GET /api/platform-plugins` MUST 返回已装插件清单（id/name/version/slots/settings schema/状态/runtime），MUST NOT 返回 secrets 明文。
 - **FR-014-035** `PluginHostAPI.piwebBaseUrl`：内嵌 pi-web 同源基址只读字符串（启动期常量，无权限门槛）；inprocess 随 host 对象给出，isolated 经 worker 握手注入；纯新增字段，contract 1 向后兼容。
 
 ### 2.5 UI 槽位
@@ -94,8 +95,12 @@
 - **FR-014-041** 设置分区：插件声明 `settings` → `SettingsPanel` 分区列表出现一项，排在 `mcp` 之后；渲染使用 pi-web 自身 `SettingsUi` 组件（声明式字段），MUST NOT 使用 iframe。
 - **FR-014-042** 设置分区 MUST 复用既有骨架：`sectionHost` 挂载语义、手机端三级导航、`dirtySectionsRef` 关闭确认、`setLastSettingsSection` 持久化。
 - **FR-014-043** 插件 UI 主题 MUST 跟随应用主题（`WebCardFrame` 的 18 个 CSS 变量），locale MUST 透传。
-- **FR-014-044** 分区文案 MUST 支持 zh-CN / en / zh-TW / ko（`plugins.*` 基础键；插件标签文本由 manifest 提供）。
+- **FR-014-044** 分区文案 MUST 支持 en / zh-CN / zh-TW / ko / ru / ar / fr（`plugins.*` 基础键；插件标签文本由 manifest 提供）。
 - **FR-014-045** 无插件或无宿主时，界面 MUST 与现状一致（不出现空入口）。
+- **FR-014-046** 关闭插件面板标签后，右侧面板标签栏 MUST 提供「插件」入口/菜单，列出所有 `enabled` 且声明 `panel` 槽的插件；点击 MUST 调用 `reopenPluginPanelTab(pluginId)` 清除本页 `closedTabs` 记录并恢复/选中 `plugin:<id>` 标签页。`closedTabs` MUST 仅存于当前页面内存、不持久化；无此类插件时 MUST NOT 显示空入口。
+- **FR-014-047** `Settings › 插件` MUST 将 Pi Desktop 平台插件（`GET /api/platform-plugins`）与 pi 包（`GET /api/plugins`）混合展示：左侧列表 MUST 包含「平台」分组枚举所有平台插件；详情 MUST 标识为平台插件并展示版本/状态/描述/ID/槽位/权限/运行模式；平台宿主不可用（接口 503/失败）时 MUST 静默省略平台分组且不影响 pi 包列表。
+- **FR-014-048** 「添加插件」的保存目标 MUST 除「全局」「项目」外增加「平台」：选择「平台」后 MUST 指向平台注册表（desktop 为 `~/.pi-desktop/plugins.json`）并走 `POST /api/platform-plugins` 的 `install` 流程（源语法 `npm:`/`git:`/本地路径）；MUST 给出安装引导文案（pi 包与平台插件区分）；选择全局/项目 MUST 保持走 `/api/plugins`。
+- **FR-014-049** 平台插件详情中的启停 MUST 走 `POST /api/platform-plugins {action:"setEnabled"}`，删除 MUST 走 `DELETE /api/platform-plugins/<id>`（默认保留插件配置目录）；安装/启用/禁用/删除后 MUST 刷新平台插件注册表、右侧面板标签与设置分区。
 
 ### 2.6 配置持久化
 
@@ -104,7 +109,7 @@
 - **FR-014-052** 写入 MUST 单一写入者（宿主）+ 原子（临时文件 + rename）+ `0o600`。
 - **FR-014-053** `config.json` 形状 `{schemaVersion, updatedAt, values{}}`；值 MUST 按 `fields` 的 type 校验，未知 key 丢弃 + WARN；单文件 ≤ 512 KiB。
 - **FR-014-054** `password` 字段 MUST 落 `secrets.json`；读取接口 MUST 只返回 `{hasValue:true}` 或掩码，MUST NOT 回显明文。
-- **FR-014-055** `GET/PUT /api/plugins/<id>/config` MUST 走同一串行队列；写入后 MUST 广播 `config.changed` 事件。
+- **FR-014-055** `GET/PUT /api/platform-plugins/<id>/config` MUST 走同一串行队列；写入后 MUST 广播 `config.changed` 事件。
 - **FR-014-056** 卸载默认保留 `plugins/<id>/`（配置与数据）；卸载接口 MUST 支持 `purge: true` 显式删除。
 
 ### 2.7 安装
@@ -114,6 +119,7 @@
 - **FR-014-062** `plugins.json` 记录 `{id,source,version,enabled,runtime,installedAt,manifestHash}`；MUST 原子写。
 - **FR-014-063** 启停/卸载 MUST 热生效（无需重启应用）。
 - **FR-014-064** 依赖安装 MUST 使用原生 npm/git（不内嵌便携运行时）。
+- **FR-014-065** Windows 下安装器执行 npm 源 MUST 通过 `cmd.exe /d /s /c`（或等效方式）正确执行 `npm.cmd` 并正确引用含空格/特殊字符的路径与参数，MUST NOT 因直接 `execFile("npm")` 查找 `npm.exe` 报 `spawn npm ENOENT`；非 Windows 平台 MUST 保持直接 `execFile` 行为。
 
 ---
 
@@ -123,7 +129,7 @@
 - **NFR-014-002 零上游发现冲突**：插件安装根与 pi 的 `agentDir` 完全分离。
 - **NFR-014-003 安全**：插件等同本机代码执行；isolated 下网关硬拒未申报能力；日志 MUST 脱敏（token/password/*secret*）。
 - **NFR-014-004 稳健**：任一插件异常不得拖垮宿主或主进程；配置损坏按「无配置」处理（WARN，不抛）。
-- **NFR-014-005 体积**：宿主包 ≤ 400 KB（编译后，不含依赖）；pi-web 补丁 ≤ 1800 行（当前 1687 行）。
+- **NFR-014-005 体积**：宿主包 ≤ 400 KB（编译后，不含依赖）；pi-web 补丁 ≤ 3000 行（第二轮更新后当前约 2773 行）。
 - **NFR-014-006 三端同构**：契约单源；端差异只在适配层（native bridge / runtime 支持）。
 
 ---
@@ -154,6 +160,10 @@
 - **S9 单插件故障隔离**：坏插件加载失败，其余插件与应用正常。
 - **S10 构建**：desktop `prepare-next`（含补丁应用/往返/回退）+ `next build` + `tsc` 通过；`../pi-web` 构建后 `git status --porcelain` 为空。
 - **S11 文档**：四份介绍文档反映新机制。
+- **S12 平台插件维护界面**：`Settings › 插件` 中「添加插件」可选「平台」并安装平台插件；左侧列表混合显示平台分组；平台插件详情有平台标识，启停/删除走平台接口；平台宿主缺失时界面与仅 pi 包时一致。
+- **S13 面板重开**：关闭插件面板后，右侧面板标签栏「插件」菜单列出已启用且声明 `panel` 槽的插件；点击即恢复并选中 `plugin:<id>` 标签；页面重载后已关闭标签也恢复。
+- **S14 Windows npm 安装**：Windows x64 下通过插件界面安装 `npm:` 源平台插件成功，无 `spawn npm ENOENT`，安装目录与注册表正确。
+- **S15 回归**：既有 pi 包安装/启停/删除与范围选择行为不变；补丁往返校验后 `../pi-web` 保持 pristine。
 
 ---
 
@@ -179,4 +189,30 @@
 | ark / android 接线 | ✅ 适配层代码 + `assemble-payload` 投放宿主包；APK/HAP 构建需重装载荷 ⬜ |
 | 功能测试（Windows x64 本机） | ✅ **80/80 通过**：单元 56 + 集成 18（HTTP）+ UI 6（Playwright 真实浏览器）；证据 `pi-desktop/logs/20261210-1/`（`logs/` 为仓库忽略目录，本地留存） |
 | 反向需求增补（20261211）：`host.piwebBaseUrl` + `host.spawn.node` | ✅ 已实现：单测 60/60（新增 TC-016/016b/017/018 双模式等价、权限硬拒、未注入降级）+ desktop 接线（utilityProcess wrapper 执行器）+ R2 真机 spike 结论（ELECTRON_RUN_AS_NODE 在 Electron 43.7.9 失效，已文档化并改走 spawn 注入） |
+| 第二轮更新（2027-01-02）：`Settings › 插件` 平台插件整合、面板重开入口、Windows npm 安装修复 | ✅ 已完成并通过 host/pi-desktop 构建 + Windows x64 VM（docker windows-x64）功能验证（详见 `tasks.md` T9 与 `logs/20270102-2-plugin-platform-r2/`） |
 | 打包态 / Electron `utilityProcess` 真分支 / 移动两端 | ⬜ 待安排（本会话自身即 pi-desktop，无法启动第二实例） |
+
+---
+
+## 9. 第二轮更新（2027-01-02）
+
+### 9.1 背景
+
+1. 仓库存在两套插件机制：pi 包（`~/.pi/agent/settings.json#packages` → `/api/plugins`）与 Pi Desktop 平台插件（`~/.pi-desktop/plugins.json` → `/api/platform-plugins`）。此前平台插件没有维护界面，用户容易把平台插件误装为 pi 包（只显示已安装但不生效）。
+2. 平台插件的右侧面板标签被关闭后（`closedTabs` 当前页内存），界面没有重新打开入口。
+3. Windows 下通过插件界面安装 `npm:` 源时，安装器直接 `execFile("npm")`，Electron 主进程中找不到 `npm.exe`（系统仅 `npm.cmd`），报 `spawn npm ENOENT`。
+
+### 9.2 本轮新增/变更需求
+
+- **FR-014-046**：右侧面板标签栏「插件」入口/菜单 + `reopenPluginPanelTab(pluginId)` + 选中 `plugin:<id>`；`closedTabs` 仅本页内存。
+- **FR-014-047**：`Settings › 插件` 混合展示平台插件（左侧「平台」分组、详情标识、平台宿主不可用时静默省略）。
+- **FR-014-048**：「添加插件」保存目标增加「平台」并走 `POST /api/platform-plugins` install 流程 + 引导文案；全局/项目保持 pi 流程。
+- **FR-014-049**：平台插件详情启停/删除走平台接口，操作后刷新平台注册表与 UI 槽位。
+- **FR-014-065**：Windows npm 安装执行 `npm.cmd` 修复。
+- 其余 FR 回归保持不变；接口路径统一以 `/api/platform-plugins/**` 为准（历史文本中的 `/api/plugins` 指代已修正）。
+
+### 9.3 交付物
+
+- 父工程：`specs/014-plugin-platform/*`、`docs/014-插件机制.md`
+- pi-desktop：`packages/plugin-host`（installer 修复 + 单测）、`patches/v0.27.0/0001-plugin-platform.patch`、`specs/014-plugin-platform/spec.md`、`patches/README.md`
+- pi-desktop-ark / pi-desktop-android：`patches/v0.27.0/0000-plugin-platform.patch`（与 desktop 同一份 PI014-1 补丁）、`specs/014-plugin-platform/spec.md`

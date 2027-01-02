@@ -142,3 +142,37 @@ export interface PluginUiHandle { dispose(): void }
 - 集成（本地脚本）：`hello-plugin` 在 inprocess 与 isolated 下完成 invoke / emit / config 往返。
 - 构建：desktop `prepare-next`（补丁 apply→往返→回退）+ `next build` + 三端 `tsc`。
 - 功能测试：⬜ 待安排（用户指定）。
+
+---
+
+## 9. 第二轮更新技术方案（2027-01-02）
+
+### 9.1 关键设计决策
+
+| # | 决策 | 理由 |
+|---|---|---|
+| D11 | `Settings › 插件` 的 `PluginsConfig.tsx` 由 P014-1 补丁增加**平台插件数据源**（`GET /api/platform-plugins`），API 不可用时静默降级为仅 pi 包 | 不改动上游 `/api/plugins` 返回结构，避免污染 pi 包语义；一个补丁覆盖三端 |
+| D12 | 添加插件保存目标扩展为 `PluginListScope = "global" \| "project" \| "platform"`；`platform` 走 `POST /api/platform-plugins {action:"install"}` | 直接复用平台宿主既有安装 API；`global/project` 原行为不变 |
+| D13 | 平台插件详情独立 `PlatformPluginDetail` 组件，scope tag 显示「平台」并带平台徽标；启停/删除分别调用 `POST /api/platform-plugins`/`DELETE /api/platform-plugins/<id>` | 与 pi 包操作语义分离；删除默认保留 `plugins/<id>/` 配置目录（FR-014-056） |
+| D14 | 平台插件操作后调用 `refreshPluginList()` 刷新前端插件注册表 | 使面板标签/设置分区与启停/删除结果热一致（FR-014-012/049） |
+| D15 | `lib/plugin-registry.ts` 保留 `closedTabs` 仅本页内存，新增 `reopenPluginPanelTab(pluginId)` 与 `getAvailablePluginPanelTabs()`；新增 `components/PluginPanelsMenu.tsx` 挂到右侧面板 header | 入口不侵入上游 TabBar 结构；无面板插件时不渲染空入口（FR-014-045/046） |
+| D16 | `installer.ts` 的 `runCommandDefault` 在 `win32` 且命令为 `npm` 时改用 `cmd.exe /d /s /c` + 手工引用的命令行执行 `npm.cmd`；非 Windows 保持 `execFile` | 避开 Node 对 `.cmd` 的 `spawn npm ENOENT` 与 `shell:true` 参数不转义问题；显式引用含空格路径 |
+| D17 | 三端补丁保持逐字节一致（desktop `0001-plugin-platform.patch` / ark `0000-plugin-platform.patch` / android `0000-plugin-platform.patch`） | 三端共用同一份 P014-1；避免漂移 |
+
+### 9.2 改动文件落点
+
+| 工程 | 文件 | 动作 |
+|---|---|---|
+| pi-desktop | `packages/plugin-host/src/installer.ts`（+dist、test） | 修 Windows npm 执行；新增命令构造单测 |
+| pi-desktop | `patches/v0.27.0/0001-plugin-platform.patch` | 扩展 `PluginsConfig.tsx`、`lib/plugin-registry.ts`、`components/AppShell.tsx`、新增 `components/PluginPanelsMenu.tsx`、i18n 七语言新增键 |
+| pi-desktop-ark | `patches/v0.27.0/0000-plugin-platform.patch`、`specs/014-plugin-platform/spec.md` | 同步补丁与规格 |
+| pi-desktop-android | `patches/v0.27.0/0000-plugin-platform.patch`、`specs/014-plugin-platform/spec.md` | 同步补丁与规格 |
+| 父工程 | `specs/014-plugin-platform/*`、`docs/014-插件机制.md` | 规格/设计更新 |
+
+### 9.3 验证策略
+
+- plugin-host：`npm run build`、`npm test`（含 Windows npm 命令行构造/执行测试）。
+- pi-web 补丁：独立 detached worktree 应用 P014-1 → `tsc --noEmit` → 相关 node:test（`PluginsConfig.test.mjs`、`SettingsUi.test.mjs`、i18n registry 等）→ `next build`；往返 SHA-256；`../pi-web` 保持 pristine。
+- pi-desktop：`npm run typecheck`、`prepare-next`、`patches.mjs status`。
+- ark / android：补丁应用/往返校验（对同一 pi-web 基线），`assemble-payload` / 构建入口检查（如可在环境内执行）。
+- 功能：Windows x64 Docker 容器（`tests/windows-x64`）安装新构建的 Windows 安装包，验证 Settings › 插件 平台安装/列表/详情/删除 + 面板关闭后「插件」菜单重开 + `npm:` 源安装无 `spawn npm ENOENT`。
